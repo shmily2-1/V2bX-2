@@ -2,6 +2,9 @@
 
 ## 1. 本次变更
 
+- 2026-12-26：Xray 升级到官方正式版 `v26.12.22`（module `v1.260327.1-0.20261222153708-cb0b20ee851d`）。适配 v26.12 的实例装配 API（`core.Instance` 直接暴露 Inbound/Outbound/Dispatcher）、`transport/internet/raw` 合并、freedom `firewall` 字段与 VLESS/Trojan 平铺出站格式；dispatcher 分支保留用户计数、审计、限速与吊销。
+- 2026-12-26：Hysteria core/extras 升级到 `v2.14.1`，ACL 引擎迁移到 `acl.TranslateText + outbounds.NewACLEngine`，旧文本 ACL 语义保持。修复端口跳跃连接关闭资源泄漏、认证失败资源泄漏、伪装 CONNECT 误报开放代理、UDP 分片崩溃。
+- 2026-12-26：sing-box 保持 `v1.15.0-alpha.13` 内嵌快照。已评估 `v1.15.0-beta.6`：其实例/生命周期 API 重写（455 个提交），WireGuard 换用 sing-wireguard 新栈且无 UAPI 统计接口，动态用户/端口跳跃补丁需整体重做，本次不升级，待官方 1.15 稳定版再评估。
 - 基于 wyx2685/V2bX `dev_new`，保留原历史，模块改为 `github.com/shmily2-1/V2bX-2`。
 - Xray 改为官方预发布 `v1.260327.1-0.20261109052709-676eaf66f8f0`（对应 `v26.11.9`），保留本项目 dispatcher 的用户计数、审计和限速。
 - 修复空 NetworkSettings 时 Xray StreamSetting 为空导致的 panic，TCP 默认配置无需再传空对象占位。

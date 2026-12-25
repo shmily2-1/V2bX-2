@@ -113,9 +113,10 @@ func p1XrayRoundTrip(t *testing.T, protocol, transport string, settings json.Raw
 	key := map[string]string{"kcp": "kcpSettings", "xhttp": "xhttpSettings", "httpupgrade": "httpupgradeSettings"}[transport]
 	var credentials any
 	if protocol == "vless" {
-		credentials = map[string]any{"vnext": []any{map[string]any{"address": "127.0.0.1", "port": port, "users": []any{map[string]any{"id": user, "encryption": "none"}}}}}
+		// v26.12 removed the nested vnext/servers formats; settings are flat.
+		credentials = map[string]any{"address": "127.0.0.1", "port": port, "id": user, "encryption": "none"}
 	} else {
-		credentials = map[string]any{"servers": []any{map[string]any{"address": "127.0.0.1", "port": port, "password": user}}}
+		credentials = map[string]any{"address": "127.0.0.1", "port": port, "password": user}
 	}
 	document := map[string]any{"log": map[string]any{"loglevel": "none"}, "outbounds": []any{map[string]any{"protocol": protocol, "settings": credentials, "streamSettings": map[string]any{"network": transport, key: transportOptions}}}}
 	data, _ := json.Marshal(document)

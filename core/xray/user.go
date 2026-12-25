@@ -17,15 +17,12 @@ import (
 )
 
 func (c *Xray) GetUserManager(tag string) (proxy.UserManager, error) {
-	handler, err := c.ihm.GetHandler(context.Background(), tag)
+	handler, err := c.ihm.GetHandler(c.Server.Ctx, tag)
 	if err != nil {
 		return nil, fmt.Errorf("no such inbound tag: %s", err)
 	}
-	inboundInstance, ok := handler.(proxy.GetInbound)
-	if !ok {
-		return nil, fmt.Errorf("handler %s is not implement proxy.GetInbound", tag)
-	}
-	userManager, ok := inboundInstance.GetInbound().(proxy.UserManager)
+	// v26.12 exposes the proxy directly on AlwaysOnInboundHandler.
+	userManager, ok := handler.Proxy.(proxy.UserManager)
 	if !ok {
 		return nil, fmt.Errorf("handler %s is not implement proxy.UserManager", tag)
 	}

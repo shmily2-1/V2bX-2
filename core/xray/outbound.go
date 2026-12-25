@@ -32,7 +32,8 @@ func buildOutbound(config *conf2.Options, tag string) (*core.OutboundHandlerConf
 	}
 	proxySetting := &conf.FreedomConfig{
 		DomainStrategy: domainStrategy,
-		FinalRules:     []*conf.FreedomFinalRuleConfig{{Action: "allow"}},
+		// v26.12 renamed freedom finalRules to firewall.
+		Firewall: []*conf.FreedomFirewallConfig{{Action: "allow"}},
 	}
 	var setting json.RawMessage
 	setting, err := json.Marshal(proxySetting)

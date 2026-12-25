@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/apernet/hysteria/extras/v2/masq"
 	"github.com/apernet/hysteria/extras/v2/obfs"
 	"github.com/apernet/hysteria/extras/v2/outbounds"
+	"github.com/apernet/hysteria/extras/v2/outbounds/acl"
 	"github.com/apernet/hysteria/extras/v2/sniff"
 	eUtils "github.com/apernet/hysteria/extras/v2/utils"
 	"github.com/shmily2-1/V2bX-2/api/panel"
@@ -247,19 +249,33 @@ func (n *Hysteria2node) getOutboundConfig(c *serverConfig) (server.Outbound, err
 
 	if c.ACL.File != "" {
 		hasACL = true
-		acl, err := outbounds.NewACLEngineFromFile(c.ACL.File, obs, gLoader)
+		// v2.14 removed the file/string engine constructors; translate the
+		// legacy text syntax ourselves so existing panel ACL configs keep working.
+		aclText, err := os.ReadFile(c.ACL.File)
 		if err != nil {
 			return nil, err
 		}
-		uOb = acl
+		rules, err := acl.TranslateText(string(aclText), c.ACL.File)
+		if err != nil {
+			return nil, err
+		}
+		engine, err := outbounds.NewACLEngine(rules, obs, gLoader)
+		if err != nil {
+			return nil, err
+		}
+		uOb = engine
 	} else if len(c.ACL.Inline) > 0 {
 		n.Logger.Debug("found ACL Inline:", zap.Strings("Inline", c.ACL.Inline))
 		hasACL = true
-		acl, err := outbounds.NewACLEngineFromString(strings.Join(c.ACL.Inline, "\n"), obs, gLoader)
+		rules, err := acl.TranslateText(strings.Join(c.ACL.Inline, "\n"), "acl.inline")
 		if err != nil {
 			return nil, err
 		}
-		uOb = acl
+		engine, err := outbounds.NewACLEngine(rules, obs, gLoader)
+		if err != nil {
+			return nil, err
+		}
+		uOb = engine
 	} else {
 		// No ACL, use the first outbound
 		uOb = obs[0].Outbound

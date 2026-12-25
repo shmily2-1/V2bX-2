@@ -3,7 +3,7 @@ package counter
 import (
 	"sync/atomic"
 
-	fstats "github.com/xtls/xray-core/features/stats"
+	fstats "github.com/xtls/xray-core/app/stats"
 )
 
 var _ fstats.Counter = (*XrayTrafficCounter)(nil)

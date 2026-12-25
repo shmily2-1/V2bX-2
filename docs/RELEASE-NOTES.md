@@ -1,3 +1,15 @@
+# v0.1.0-core-upgrade.29：内核升级 Xray 26.12.22 与 Hysteria 2.14.1
+
+- Xray 升级到官方正式版 v26.12.22：Hysteria transport Brutal 行为修正、mux.cool XDRIVE 并发提升、klauspost/compress CVE 修复；适配新版实例装配、raw 传输合并、freedom firewall 与 VLESS/Trojan 平铺出站格式。
+- Hysteria core/extras 升级到 v2.14.1：修复端口跳跃连接关闭与认证失败的资源泄漏、伪装 CONNECT 误报开放代理、UDP 超 255 分片崩溃与带宽整数溢出；旧文本 ACL 语义保持。
+- sing-box 保持 v1.15.0-alpha.13 内嵌快照与全部兼容补丁；beta.6 实例 API 重写与 WireGuard 统计接口缺失，本次不升级。
+- XDRIVE 客户端导出改用平铺 settings 与 settings.multiplex，匹配新内核。
+- 一键入口、管理菜单和安装器统一固定到 `.29`。
+
+本版本仍为 prerelease。全量 Go 测试、REALITY 兼容回归与补丁清单校验通过。
+
+---
+
 # v0.1.0-core-upgrade.28：禁用 IPv6 与独立管理脚本更新
 
 - 菜单17新增禁用 IPv6，立即应用并持久化，执行前备份原配置及接口开关，失败时恢复。

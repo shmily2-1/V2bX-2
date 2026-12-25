@@ -1,15 +1,12 @@
 package xray
 
 import (
-	"context"
 	"errors"
 	"fmt"
 
 	"github.com/shmily2-1/V2bX-2/api/panel"
 	"github.com/shmily2-1/V2bX-2/conf"
 	"github.com/xtls/xray-core/core"
-	"github.com/xtls/xray-core/features/inbound"
-	"github.com/xtls/xray-core/features/outbound"
 )
 
 type DNSConfig struct {
@@ -44,33 +41,13 @@ func (c *Xray) AddNode(tag string, info *panel.NodeInfo, config *conf.Options) e
 }
 
 func (c *Xray) addInbound(config *core.InboundHandlerConfig) error {
-	rawHandler, err := core.CreateObject(c.Server, config)
-	if err != nil {
-		return err
-	}
-	handler, ok := rawHandler.(inbound.Handler)
-	if !ok {
-		return fmt.Errorf("not an InboundHandler: %s", err)
-	}
-	if err := c.ihm.AddHandler(context.Background(), handler); err != nil {
-		return err
-	}
-	return nil
+	// v26.12 builds handlers with the instance's dispatcher; CreateObject and
+	// the inbound.Handler interface were removed.
+	return c.Server.AddInbound(config)
 }
 
 func (c *Xray) addOutbound(config *core.OutboundHandlerConfig) error {
-	rawHandler, err := core.CreateObject(c.Server, config)
-	if err != nil {
-		return err
-	}
-	handler, ok := rawHandler.(outbound.Handler)
-	if !ok {
-		return fmt.Errorf("not an InboundHandler: %s", err)
-	}
-	if err := c.ohm.AddHandler(context.Background(), handler); err != nil {
-		return err
-	}
-	return nil
+	return c.Server.AddOutbound(config)
 }
 
 func (c *Xray) DelNode(tag string) error {
@@ -87,10 +64,10 @@ func (c *Xray) DelNode(tag string) error {
 }
 
 func (c *Xray) removeInbound(tag string) error {
-	return c.ihm.RemoveHandler(context.Background(), tag)
+	return c.ihm.RemoveHandler(c.Server.Ctx, tag)
 }
 
 func (c *Xray) removeOutbound(tag string) error {
-	err := c.ohm.RemoveHandler(context.Background(), tag)
+	err := c.ohm.RemoveHandler(c.Server.Ctx, tag)
 	return err
 }

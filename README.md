@@ -10,9 +10,9 @@
 
 | 内核 | 上游项目原版本 | 本仓库版本 | 维护方式 |
 |---|---|---|---|
-| Xray | 25.12.2 + 作者 fork | **26.11.9** / Go module `v1.260327.1-0.20261109052709-676eaf66f8f0` | 官方预发布版本，移除旧 fork |
+| Xray | 25.12.2 + 作者 fork | **26.12.22** / Go module `v1.260327.1-0.20261222153708-cb0b20ee851d` | 官方正式版本 |
 | sing-box | 1.13.0-alpha.5 定制快照 | **1.15.0-alpha.13 + 兼容补丁** | 官方预发布源码内嵌，保留动态用户管理 |
-| Hysteria 2 core/extras | 2.6.4 | **2.13.0** | 官方模块 |
+| Hysteria 2 core/extras | 2.6.4 | **2.14.1** | 官方模块，修复端口跳跃资源泄漏与伪装 CONNECT 探测 |
 | Go | 1.25.0 | **最低 1.27.1** | 本地使用 1.27.4，CI 按 go.mod 选择 |
 
 依赖版本以 `go.mod` / `go.sum` 和内嵌源码为准，本次协议适配不升级锁定依赖。内核版本以 `V2bX version` 实际输出为准。
@@ -55,7 +55,7 @@ go build -trimpath -tags "$TAGS" -ldflags '-s -w' -o V2bX .
 
 ### Linux 一键安装（兼容原 V2bX 命令）
 
-支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.28` **验收版 / prerelease**，内核按锁定版本构建。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
+支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.29` **验收版 / prerelease**，内核按锁定版本构建。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
 
 与原项目命令格式一致：
 
@@ -68,7 +68,7 @@ wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/main/install.sh && ba
 生产环境建议固定已验收标签，避免 `main` 变化：
 
 ```bash
-wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/v0.1.0-core-upgrade.28/install.sh && bash install.sh
+wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/v0.1.0-core-upgrade.29/install.sh && bash install.sh
 ```
 
 - 从本仓库 Release 下载对应架构，校验 SHA256，原子替换程序并备份旧文件。下载/校验失败不会安装。

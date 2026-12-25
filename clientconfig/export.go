@@ -89,7 +89,8 @@ func Build(info *panel.NodeInfo, options *conf.Options, user panel.UserInfo, ser
 			keys = append(keys, base64.RawURLEncoding.EncodeToString(public))
 		}
 		encryption := strings.Join(append([]string{v.Encryption, v.EncryptionSettings.Mode, "0rtt"}, keys...), ".")
-		out := map[string]any{"protocol": "vless", "tag": "proxy", "settings": map[string]any{"vnext": []any{map[string]any{"address": server, "port": info.Common.ServerPort, "users": []any{map[string]any{"id": user.Uuid, "encryption": encryption}}}}}, "mux": map[string]any{"enabled": true, "concurrency": 4}, "streamSettings": map[string]any{"network": "xdrive", "xdriveSettings": settings}}
+		// v26.12 uses flat VLESS settings and settings.multiplex instead of vnext/mux.
+		out := map[string]any{"protocol": "vless", "tag": "proxy", "settings": map[string]any{"address": server, "port": info.Common.ServerPort, "id": user.Uuid, "encryption": encryption, "multiplex": map[string]any{"maxInnerConns": 4}}, "streamSettings": map[string]any{"network": "xdrive", "xdriveSettings": settings}}
 		return json.MarshalIndent(map[string]any{"outbounds": []any{out}}, "", "  ")
 	default:
 		return nil, fmt.Errorf("this node type has no extended client exporter")
