@@ -1,3 +1,16 @@
+# v0.1.0-core-upgrade.30：新增 tsubasa 高丢包线路节点内核与订阅
+
+- 新增 tsubasa 节点内核（relay 流模式）：用户以面板 UUID 派生 PSK，无需 TLS 证书/TUN，热更新用户与吊销，按用户线上字节差分计量上报；单节点最多 64 用户，限速/设备数限制暂不支持。
+- Xboard 新增 tsubasa 节点类型、协议设置校验、UniProxy 下发与 yamabiko/tsubasa 订阅输出（base64 tsubasa:// 列表）；Shadowrocket/Clash 等客户端订阅自动过滤该类型。
+- 后台节点表单新增 tsubasa 传输/伪装/FEC 编辑，重新生成原生管理端产物。
+- 依赖钉在 MIT 再许可提交：github.com/AFK-in-RL/tsubasa 以 replace 指向 shmily2-1/tsubasa ca04979d；go 指令升至 1.27.5。
+- yamabiko fork（shmily2-1/yamabiko e49336b）新增 socks-listen 代理模式支持订阅 nodes，免管理员权限使用。
+- 一键入口、管理菜单和安装器统一固定到 `.30`。
+
+本版本仍为 prerelease。真实链路验收：V2bX + 回环面板 + yamabiko CLI 导入订阅、SOCKS5 回显、流量上报和吊销通过；Xboard/Go 全量测试通过。 Android 暂无客户端。
+
+---
+
 # v0.1.0-core-upgrade.29：内核升级 Xray 26.12.22 与 Hysteria 2.14.1
 
 - Xray 升级到官方正式版 v26.12.22：Hysteria transport Brutal 行为修正、mux.cool XDRIVE 并发提升、klauspost/compress CVE 修复；适配新版实例装配、raw 传输合并、freedom firewall 与 VLESS/Trojan 平铺出站格式。
