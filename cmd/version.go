@@ -44,10 +44,14 @@ _/      _/      _/    _/    _/      _/
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, dep := range info.Deps {
 			switch dep.Path {
-			case "github.com/xtls/xray-core", "github.com/sagernet/sing-box", "github.com/apernet/hysteria/core/v2":
+			case "github.com/xtls/xray-core", "github.com/sagernet/sing-box", "github.com/apernet/hysteria/core/v2", "github.com/AFK-in-RL/tsubasa":
 				suffix := ""
 				if dep.Replace != nil {
-					suffix = " + V2bX-2 compatibility patches"
+					if dep.Path == "github.com/AFK-in-RL/tsubasa" {
+						suffix = " (MIT relicense fork)"
+					} else {
+						suffix = " + V2bX-2 compatibility patches"
+					}
 				}
 				fmt.Printf("%s %s%s\n", dep.Path, dep.Version, suffix)
 			}

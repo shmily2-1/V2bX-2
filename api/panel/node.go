@@ -38,6 +38,7 @@ type NodeInfo struct {
 	AnyTls      *AnyTlsNode
 	Hysteria    *HysteriaNode
 	Hysteria2   *Hysteria2Node
+	Tsubasa     *TsubasaNode
 	HTTP        *HTTPNode
 	Masque      *MasqueNode
 	Common      *CommonNode
@@ -176,6 +177,18 @@ type RawDNS struct {
 	DNSJson []byte
 }
 
+// TsubasaNode carries the panel's tsubasa protocol settings. Users are
+// streams-only peers keyed by UUID; there is no TLS certificate stage.
+type TsubasaNode struct {
+	CommonNode
+	Transport  string  `json:"transport"`  // udp / faketcp / auto
+	Masquerade string  `json:"masquerade"` // quic / tls / obfs-tls / none
+	SNI        string  `json:"sni"`
+	LookTarget string  `json:"look_target"`
+	FEC        bool    `json:"fec"`
+	FECTarget  float64 `json:"fec_target"`
+}
+
 type Rules struct {
 	Regexp   []string
 	Protocol []string
@@ -239,6 +252,12 @@ func (c *Client) GetNodeInfo() (node *NodeInfo, err error) {
 			return nil, fmt.Errorf("decode MASQUE parameters: %w", err)
 		}
 		node.Masque, cm, node.Security = rsp, &rsp.CommonNode, Tls
+	case "tsubasa":
+		rsp := &TsubasaNode{}
+		if err = json.Unmarshal(r.Body(), rsp); err != nil {
+			return nil, fmt.Errorf("decode tsubasa parameters: %w", err)
+		}
+		node.Tsubasa, cm, node.Security = rsp, &rsp.CommonNode, None
 	case "vmess", "vless":
 		rsp := &VAllssNode{}
 		err = json.Unmarshal(r.Body(), rsp)

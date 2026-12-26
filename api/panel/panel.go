@@ -61,6 +61,7 @@ func New(c *conf.ApiConfig) (*Client, error) {
 		c.NodeType = "vmess"
 	case
 		"http", "mixed", "masque",
+		"tsubasa",
 		"vmess",
 		"trojan",
 		"shadowsocks",

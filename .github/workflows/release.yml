@@ -13,7 +13,7 @@ permissions:
 env:
   GOEXPERIMENT: jsonv2
   CGO_ENABLED: '0'
-  BUILD_TAGS: sing xray hysteria2 with_quic with_grpc with_utls with_wireguard with_acme with_gvisor
+  BUILD_TAGS: sing xray hysteria2 tsubasa with_quic with_grpc with_utls with_wireguard with_acme with_gvisor
 
 jobs:
   installer:

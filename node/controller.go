@@ -73,7 +73,7 @@ func (c *Controller) Start() error {
 		return fmt.Errorf("get user list error: %s", err)
 	}
 	if len(c.userList) == 0 {
-		if node.Type != "hysteria2" && node.Type != "http" && node.Type != "mixed" && node.Type != "masque" {
+		if node.Type != "hysteria2" && node.Type != "http" && node.Type != "mixed" && node.Type != "masque" && node.Type != "tsubasa" {
 			return fmt.Errorf("no authorized users; waiting mode is only verified for hysteria2")
 		}
 		log.Warn("No authorized users; starting a deny-all node and waiting for panel assignments")

@@ -23,7 +23,7 @@ func (c *Conf) Validate() error {
 	types := make(map[string]bool)
 	for _, core := range c.CoresConfig {
 		switch core.Type {
-		case "xray", "sing", "hysteria2":
+		case "xray", "sing", "hysteria2", "tsubasa":
 		default:
 			return fmt.Errorf("unknown core type %q", core.Type)
 		}

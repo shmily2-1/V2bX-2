@@ -2,6 +2,8 @@
 
 ## 1. 本次变更
 
+- 2026-12-26：新增 `tsubasa` 节点内核（build tag `tsubasa`）：`core/tsubasa` 适配 `relay.Server{Streams:true}` 与 `StreamsOnly` 用户，`UUID → DerivePSK`、`Users.Reload` 热更新/吊销、`UserStat` 线上字节差分计量；单节点上限 64 用户。Xboard 新增节点类型与 `tsubasa://` 订阅输出（UA `yamabiko`），配套客户端 yamabiko fork 的 `socks-listen` 模式已支持订阅 `nodes`。
+- 2026-12-26：tsubasa 依赖钉在 MIT 再许可提交：`github.com/AFK-in-RL/tsubasa v1.312.25` 通过 `replace` 指向 `github.com/shmily2-1/tsubasa v0.0.0-20261226002049-ca04979d68bb`（作者本人提交，MIT 允许再许可）。go 指令升至 1.27.5。
 - 2026-12-26：Xray 升级到官方正式版 `v26.12.22`（module `v1.260327.1-0.20261222153708-cb0b20ee851d`）。适配 v26.12 的实例装配 API（`core.Instance` 直接暴露 Inbound/Outbound/Dispatcher）、`transport/internet/raw` 合并、freedom `firewall` 字段与 VLESS/Trojan 平铺出站格式；dispatcher 分支保留用户计数、审计、限速与吊销。
 - 2026-12-26：Hysteria core/extras 升级到 `v2.14.1`，ACL 引擎迁移到 `acl.TranslateText + outbounds.NewACLEngine`，旧文本 ACL 语义保持。修复端口跳跃连接关闭资源泄漏、认证失败资源泄漏、伪装 CONNECT 误报开放代理、UDP 分片崩溃。
 - 2026-12-26：sing-box 保持 `v1.15.0-alpha.13` 内嵌快照。已评估 `v1.15.0-beta.6`：其实例/生命周期 API 重写（455 个提交），WireGuard 换用 sing-wireguard 新栈且无 UAPI 统计接口，动态用户/端口跳跃补丁需整体重做，本次不升级，待官方 1.15 稳定版再评估。

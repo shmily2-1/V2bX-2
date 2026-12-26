@@ -1,0 +1,171 @@
+# tsubasa 接入方案：V2bX 节点内核 + Xboard 正常订阅
+
+状态：M1–M3 已实施并通过真实链路验证（2026-12-26）；M4 发布见文末。
+依据：已核实的上游源码（AFK-in-RL/tsubasa v312.25、AFK-in-RL/yamabiko main）与本仓库现有 hysteria2 接入路径。
+定位：tsubasa 作为「高丢包线路专用」节点类型，与现有协议并存；不替换任何现有节点。
+
+## 1. 目标与验收总纲
+
+用户在 Xboard 复制现有订阅链接 → 粘贴进 yamabiko 客户端 → 节点可用；
+面板增删用户、到期封禁、流量上报与现有协议走同一套 UniProxy 闭环；
+Shadowrocket/Clash 等现有客户端拉同一订阅链接时，tsubasa 节点自动被过滤，不产生坏链接。
+
+零数据库迁移：`v2_server.type` 是字符串列，`protocol_settings` 是 JSON，新增类型不动表结构。
+
+## 2. 架构
+
+```
+yamabiko(桌面/ iOS试验)                 V2bX 节点                    Xboard 面板
+  subscribe.Fetch(UA=yamabiko) ──GET /s/{token}──▶ Tsubasa.php
+  tsubasa://uuid@host:port?...  ◀──base64 URI 列表──┘
+  relay.Client(PSK=DerivePSK(uuid))
+    OpenStream/OpenUDP ══tsubasa wire══▶ core/tsubasa 适配器
+                                          relay.Server{Streams:true}
+                                          Users.Reload(peers)  ◀── AddUsers/DelUsers
+                                          Users.Users() 差分   ──▶ UniProxy push 计量
+```
+
+- 服务端不需要 TUN/root 网卡：用户以 `Peer{StreamsOnly:true}` 接入，无内网地址，服务端代开 TCP/UDP。
+- 无证书体系：伪装走 `look=quic&sni=…`（UDP）或 `look=tls`（faketcp），不申请 TLS 证书。
+- 密码即面板用户 uuid，`crypto.DerivePSK(uuid)` 派生 32 字节 PSK，与 HY2 的 uuid 用法一致。
+
+## 3. 节点模型（protocol_settings.tsubasa 字段清单）
+
+| 字段 | 类型 | 默认 | 校验 | 说明 |
+|---|---|---|---|---|
+| transport | string | `udp` | udp/faketcp/auto | 线路形态 |
+| masquerade | string | `quic` | quic/tls/obfs-tls/none | 伪装模式，映射见下 |
+| sni | string | 空 | 域名格式，masquerade≠none 时必填 | look 握手域名 |
+| look_target | string | 空 | host:port，可空 | 非本客户端握手转发的真实站点 |
+| fec | bool | true | — | 前向纠错 |
+| fec_target | float | 0.001 | [0,1) | 残余丢包预算 |
+| streams | bool | true | 必须 true | 代理模式前提，表单只读展示 |
+
+masquerade → relay.Config 映射（上游 config.go 校验约束已核实）：
+- `quic` → Look="quic", Obfs=false（QUIC look 与 obfs 互斥）
+- `tls` → Look="tls", Obfs=false，且 transport 必须 faketcp
+- `obfs-tls` → Look="", Obfs=true, ObfsPrefix="tls"
+- `none` → Look="", Obfs=false
+
+监听端口：一期单端口（`server_port`）。tsubasa 原生支持 `HOST:FIRST-LAST` 范围监听（≤64 口、客户端自动择优、无需 NAT），二期启用，复用面板现有 ports 字段但**不走** HY2 的 porthop NAT。
+
+不支持项（面板对 tsubasa 节点显式拒绝，不静默忽略）：
+- 节点级 speed_limit / 设备数限制：tsubasa 无现成钩子，一期不做。
+- TLS 证书字段 / ECH：协议无此概念，表单不出现。
+
+## 4. 接口契约
+
+### 4.1 UniProxy config（面板 → 节点，新增 type=tsubasa 分支）
+```json
+{
+  "type": "tsubasa",
+  "listen_ip": "0.0.0.0",
+  "server_port": 15300,
+  "transport": "udp",
+  "masquerade": "quic",
+  "sni": "www.example.com",
+  "look_target": "",
+  "fec": true,
+  "fec_target": 0.001,
+  "streams": true
+}
+```
+user 列表与 push 计量复用现有 `/api/v1/server/UniProxy/user`、`/push`，字段不变（id/uuid、upload/download）。
+
+### 4.2 订阅输出（Tsubasa.php，UA=yamabiko/tsubasa）
+base64( 每行一个 URI )，URI 由 tsubasa `subscribe.Node.URI()` 同构拼装：
+```
+tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}#{节点名}
+```
+- masquerade=obfs-tls → `obfs=tls`；transport≠udp → `transport=…`
+- 不带 `ip=`（StreamsOnly 无内网地址，yamabiko 走本地 SOCKS/流模式）
+- 密码含非字母数字时按 URI 规则百分号编码（uuid 无此问题）
+
+### 4.3 UA 分流（现有机制，零改动）
+`ClientController.php:150` 按 UA 子串匹配 `protocols.flags`；各协议类 `$allowedProtocols` 白名单过滤节点。
+新增 `Tsubasa.php` 的 `$flags=['yamabiko','tsubasa']`、`$allowedProtocols=[Server::TYPE_TSUBASA]`；
+其余协议类不加 TYPE_TSUBASA → 现有客户端订阅自动不含 tsubasa 节点。
+
+## 5. V2bX 适配器（core/tsubasa）
+
+新增文件（套用 core/hy2 结构，build tag `tsubasa`）：
+| 文件 | 职责 |
+|---|---|
+| core/tsubasa/tsubasa.go | Core 实现：Start/Close/Type/Protocols，注册 `vCore.RegisterCore("tsubasa", New)` |
+| core/tsubasa/node.go | AddNode/DelNode：relay.Config 组装 + Server.Run(ctx)，节点级 cancel |
+| core/tsubasa/user.go | AddUsers/DelUsers → Users.Reload；GetUserTrafficSlice → UserStat 差分 |
+| core/tsubasa/config.go | panel.NodeInfo → relay.Config 映射与校验（§3 表） |
+| core/imports/tsubasa.go | `//go:build tsubasa` 空导入 |
+| conf（现有文件内追加） | TsubasaOptions 结构 + LoadFromPath 解析 |
+| core/capabilities.go | ValidateNode 增加 tsubasa 分支（拒绝 speed_limit 等） |
+| cmd/version.go | deps 展示行加 `github.com/AFK-in-RL/tsubasa` |
+
+关键实现点（上游 API 已核实）：
+- `relay.NewUsers()` + `Config{Users: u, Streams: true, Peers: …}`；`Server.Run(ctx)` 后台 goroutine。
+- 用户映射：`Peer{Name: format.UserTag(tag, uuid), PSK: crypto.DerivePSK(uuid), StreamsOnly: true}`。
+- 热更新：全量 `Users.Reload(peers)`——改密码保留计数、删用户断会话，返回 Removed 的 Final 计数并入末次上报，避免丢流量。
+- 计量：`Users.Users()` 的 FromClient/ToClient 为累计线上字节（含 FEC 冗余），按上次快照差分，`reset` 语义与其他核一致；**计费口径=线上字节**，套餐页注明 FEC 放大（约 1.1–2× 视丢包）。
+- 64 用户上限：`relay.MaxClients=64` 硬编码。一期 AddUsers 超限返回明确错误，面板节点说明标注上限；二期分片：每 64 用户一个 Users 组 + 独立监听端口（base+shard），订阅 URI 端口按 `uid % N` 计算，节点监听 base..base+N-1，无需改上游。
+- go.mod：上游 tag `v312.25` 及此前源码均为 PolyForm Noncommercial 许可，不能用于商业订阅。上游作者已在 2026-12-26 提交 `ca04979d` 将全仓改为 MIT（作者本人提交，MIT 可再许可），故 `require github.com/AFK-in-RL/tsubasa v1.312.25` + `replace => github.com/shmily2-1/tsubasa v0.0.0-20261226002049-ca04979d68bb` 钉在该 MIT 提交；go 指令随依赖升至 1.27.5。
+
+## 6. Xboard 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| app/Models/Server.php | `TYPE_TSUBASA='tsubasa'` + protocol_settings schema |
+| app/Http/Requests/Admin/ServerSave.php | §3 校验；拒绝 speed_limit/设备限制/证书字段 |
+| 管理端节点表单（HY2 表单同源路径） | tsubasa 类型分支：transport/masquerade/sni/fec 字段 |
+| app/Services/ServerService.php + app/Services/V2bX/NodeConfig.php | UniProxy config 下发 §4.1 |
+| app/Protocols/Tsubasa.php（新增） | §4.2 订阅输出，$flags/$allowedProtocols |
+| scripts/test-tsubasa-config.php（新增） | 离线回归：真实协议类输出 → 断言 URI 字段 |
+| docs/V2BX-ADAPTATION.md | tsubasa 节点说明 + 客户端引导 |
+
+订阅页对 tsubasa 节点标注「需 yamabiko 客户端」，附下载引导（Windows/Linux 桌面；iOS 试验版；Android 暂无）。
+
+## 7. 测试与验收（全部真实依赖，无 mock）
+
+| # | 验收断言 | 手段 |
+|---|---|---|
+| T1 | 给定 uuid 用户，真实 relay.Client 经 V2bX tsubasa 节点 OpenStream 到本地 echo，字节往返一致 | Go 集成测试，loopback 真端口 |
+| T2 | DelUsers 后该密码握手无应答/会话关闭；改密码用户计数延续 | 同上，Reload 返回 Removed/Changed 断言 |
+| T3 | GetUserTrafficSlice 差分>0 且 reset 后归零 | 同上 |
+| T4 | 第 65 个用户 AddUsers 返回明确错误 | 同上 |
+| T5 | Tsubasa.php 输出经真实 subscribe.ParseSubscription 解析成功且字段逐项相等 | PHP 离线测试 + Go 解析对拍 |
+| T6 | Shadowrocket UA 拉订阅不含 tsubasa 节点；yamabiko UA 只含 tsubasa 节点 | PHP 离线测试双 UA |
+| T7 | 端到端：测试 VPS 部署节点 → 面板建 tsubasa 节点 → 本机 yamabiko CLI（socks-listen 模式，无需 TUN）导入面板订阅 URL → curl 走本地 SOCKS 经节点访问外部目标返回 204 | 真实公网链路 |
+| T8 | 现有 HY2/VLESS 节点回归不受影响 | 现有全量测试 + CI |
+
+CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsubasa 测试。
+
+## 8. 里程碑
+
+- M1 进行中：`core/tsubasa` 已实现，T1（真实 relay.Client OpenStream 回环往返 + 计量）、T2（吊销后握手认证失败）、T3（计量差分）、T4（第 65 用户报错）、配置映射校验均已在 Windows 本机真端口通过。
+- M1 完成（2026-12-26）：`core/tsubasa` 已实现并通过全量 `go test -tags "sing xray hysteria2 tsubasa with_quic with_grpc with_utls with_wireguard with_acme with_gvisor" ./...`。
+- M2 完成：Xboard `Server::TYPE_TSUBASA`、`TsubasaConfig`、`ServerService`/`NodeConfig` 下发、`app/Protocols/Tsubasa.php`、后台表单与原生管理端重建；`scripts/test-tsubasa-config.php` 69 项断言通过；`check-native-build.py` 可复现。
+- M3 完成：`scripts/test-tsubasa-runtime.py` 用真实 V2bX 二进制 + 回环面板 + 真实 yamabiko CLI（`-init` 导入订阅 URL → `socks-listen` 代理 → SOCKS5 回显 → `/push` 计量 → 吊销）全部通过。**实测发现 yamabiko 原版 socks 模式不支持 `nodes` 订阅**，已在 `shmily2-1/yamabiko` 提交 `e49336b` 支持；Windows 上 `-init` 需要与可执行文件同目录的 `wintun.dll`。
+- M4：随 `v0.1.0-core-upgrade.30` 发布；一键脚本/Xboard 安装命令同步到 `.30`。
+
+- M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
+- M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
+- M3：测试 VPS 端到端 T7（yamabiko Windows CLI 真订阅真代理）
+- M4：全量 CI 绿 → 发布 `.30`（一键脚本/菜单/Xboard 安装命令同步钉版）→ 生产节点按需启用
+
+每阶段结束仓库可构建、已交付部分端到端可跑；M3 前不动任何生产节点。
+
+## 9. 风险与回滚
+
+| 风险 | 处置 |
+|---|---|
+| 上游握手加密未外部审计 | 定位增值线路，不承载主力流量；钉 tag 不追 main |
+| Android 无客户端 | 订阅页明示；不影响现有协议用户 |
+| 64 用户上限 | 一期显式报错；二期分片方案已定（§5） |
+| FEC 计费放大 | 口径=线上字节，套餐说明标注 |
+| 订阅刷新后需重启 yamabiko 生效新节点 | 引导文案注明；换密码场景 Reload 服务端即时断旧会话 |
+| 回滚 | 面板停用/删除 tsubasa 节点即断流；V2bX 二进制按现有备份原子回退；零迁移无需回滚数据库 |
+
+## 10. 明确不做（本期）
+
+- 节点级限速/设备数限制（上游无钩子）
+- 端口范围监听与多路径 also 下发（二期）
+- Android 客户端、iOS 上架
+- 修改上游 MaxClients 常量（用分片替代）

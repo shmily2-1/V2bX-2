@@ -144,6 +144,21 @@ func ValidateNode(coreType string, info *panel.NodeInfo, options *conf.Options) 
 		if cert := options.CertConfig; cert != nil && (len(cert.ALPN) > 0 || cert.MinVersion != "" || cert.MaxVersion != "" || len(cert.CipherSuites) > 0 || cert.ECHKeyFile != "") {
 			return fmt.Errorf("standalone hysteria2 TLS tuning uses Hysteria2ConfigPath, not CertConfig TLS options")
 		}
+	case "tsubasa":
+		if info.Type != "tsubasa" {
+			return fmt.Errorf("tsubasa core only supports tsubasa nodes")
+		}
+		if info.Tsubasa == nil {
+			return fmt.Errorf("missing tsubasa parameters")
+		}
+		// The relay server has no per-user speed/device hooks; refuse instead
+		// of silently ignoring panel limits.
+		if options.LimitConfig.SpeedLimit != 0 || options.LimitConfig.IPLimit != 0 || options.LimitConfig.ConnLimit != 0 || options.LimitConfig.EnableDynamicSpeedLimit {
+			return fmt.Errorf("tsubasa does not support speed/device/connection limits")
+		}
+		if cert := options.CertConfig; cert != nil && cert.CertMode != "" && cert.CertMode != "none" {
+			return fmt.Errorf("tsubasa has no TLS certificates; remove CertConfig")
+		}
 	default:
 		return fmt.Errorf("unknown core type %q", coreType)
 	}

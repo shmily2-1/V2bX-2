@@ -1,8 +1,9 @@
 module github.com/shmily2-1/V2bX-2
 
-go 1.27.1
+go 1.27.5
 
 require (
+	github.com/AFK-in-RL/tsubasa v1.312.25
 	github.com/apernet/hysteria/core/v2 v2.14.1
 	github.com/apernet/hysteria/extras/v2 v2.14.1
 	github.com/beevik/ntp v1.4.4-0.20240716062501-06ef196b89ec
@@ -387,3 +388,5 @@ require (
 )
 
 replace github.com/sagernet/sing-box => ./third_party/sing-box
+
+replace github.com/AFK-in-RL/tsubasa => github.com/shmily2-1/tsubasa v0.0.0-20261226002049-ca04979d68bb

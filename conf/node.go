@@ -137,6 +137,9 @@ func (o *Options) UnmarshalJSON(data []byte) error {
 	case "hysteria2":
 		o.RawOptions = data
 		return nil
+	case "tsubasa":
+		o.RawOptions = data
+		return nil
 	default:
 		if o.Core != "" {
 			return fmt.Errorf("unsupported core %q", o.Core)
