@@ -1,9 +1,12 @@
-# 未发布：tsubasa 上游 v313.05 适配
+# v0.1.0-core-upgrade.31：适配 tsubasa 313.05 与 Xboard 订阅修复
 
 - tsubasa 升级到上游发布 `v313.05`（Go module `v1.313.6-0.20261227080004-14fe23b6c97e`，发布提交 `14fe23b`），移除旧 fork replace；relay 认证、流模式 Server/Users 计量接口保持兼容。
 - Xboard 订阅修复：服务端 `transport=auto` 输出为上游可解析的 `faketcp-auto`；QUIC/TLS look 输出 `hello=browser`；拒绝 `quic + faketcp` 的无效组合。
 - 上游当前许可为 PolyForm Noncommercial 1.0.0，按已取得的原作者授权使用并保留 LICENSE/NOTICE；旧 `.30` 的 MIT fork 依赖已被取代。
-- 重新执行 V2bX Go 回归、Xboard 配置/订阅断言及真实 yamabiko 客户端回环 E2E。
+- 已执行 V2bX 全量 Go 回归、Xboard 配置/订阅断言，以及真实 yamabiko 313.05 客户端在 `masquerade=none` 和 `look=quic + hello=browser` 两种模式下的回环 E2E。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.31`。
+
+本版本仍为 prerelease。真实链路验收覆盖订阅导入、SOCKS5 回显、流量上报与用户吊销；Android 暂无客户端。
 
 ---
 

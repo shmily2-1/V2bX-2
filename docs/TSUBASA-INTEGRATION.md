@@ -147,7 +147,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - M2 完成：Xboard `Server::TYPE_TSUBASA`、`TsubasaConfig`、`ServerService`/`NodeConfig` 下发、`app/Protocols/Tsubasa.php`、后台表单与原生管理端重建；`scripts/test-tsubasa-config.php` 69 项断言通过；`check-native-build.py` 可复现。
 - M3 完成：`scripts/test-tsubasa-runtime.py` 用真实 V2bX 二进制 + 回环面板 + 真实 yamabiko CLI（`-init` 导入订阅 URL → `socks-listen` 代理 → SOCKS5 回显 → `/push` 计量 → 吊销）全部通过。**实测发现 yamabiko 原版 socks 模式不支持 `nodes` 订阅**，已在 `shmily2-1/yamabiko` 提交 `e49336b` 支持；Windows 上 `-init` 需要与可执行文件同目录的 `wintun.dll`。
 - M4：随 `v0.1.0-core-upgrade.30` 发布；一键脚本/Xboard 安装命令同步到 `.30`。
-- 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。
+- 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。后续随 `v0.1.0-core-upgrade.31` 发布，一键脚本与 Xboard 安装命令同步到 `.31`。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
