@@ -13,7 +13,7 @@
 | Xray | 25.12.2 + 作者 fork | **26.12.22** / Go module `v1.260327.1-0.20261222153708-cb0b20ee851d` | 官方正式版本 |
 | sing-box | 1.13.0-alpha.5 定制快照 | **1.15.0-alpha.13 + 兼容补丁** | 官方预发布源码内嵌，保留动态用户管理 |
 | Hysteria 2 core/extras | 2.6.4 | **2.14.1** | 官方模块，修复端口跳跃资源泄漏与伪装 CONNECT 探测 |
-| tsubasa （节点内核 + 配套客户端 yamabiko） | AFK-in-RL v312.25（PolyForm 非商业） | **v1.312.25，replace 到 MIT 再许可提交 `ca04979d`** | 流模式代理节点，订阅 `tsubasa://`；需 yamabiko 客户端 |
+| tsubasa （节点内核 + 配套客户端 yamabiko） | AFK-in-RL v313.05（PolyForm 非商业） | **v313.05 发布提交 / module `v1.313.6-0.20261227080004-14fe23b6c97e`，直接依赖上游** | 流模式代理节点，订阅 `tsubasa://`；312/313 线路互通，新能力需两端升级 |
 | Go | 1.25.0 | **go 指令 1.27.5** | CI 按 go.mod 选择；本地 Go 1.27.4 由 GOTOOLCHAIN 自动拉取 1.27.5 |
 
 依赖版本以 `go.mod` / `go.sum` 和内嵌源码为准。内核版本以 `V2bX version` 实际输出为准。

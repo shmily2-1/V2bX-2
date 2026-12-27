@@ -46,12 +46,8 @@ _/      _/      _/    _/    _/      _/
 			switch dep.Path {
 			case "github.com/xtls/xray-core", "github.com/sagernet/sing-box", "github.com/apernet/hysteria/core/v2", "github.com/AFK-in-RL/tsubasa":
 				suffix := ""
-				if dep.Replace != nil {
-					if dep.Path == "github.com/AFK-in-RL/tsubasa" {
-						suffix = " (MIT relicense fork)"
-					} else {
-						suffix = " + V2bX-2 compatibility patches"
-					}
+				if dep.Replace != nil && dep.Path != "github.com/AFK-in-RL/tsubasa" {
+					suffix = " + V2bX-2 compatibility patches"
 				}
 				fmt.Printf("%s %s%s\n", dep.Path, dep.Version, suffix)
 			}

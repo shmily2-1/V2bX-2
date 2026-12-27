@@ -4,6 +4,7 @@ real yamabiko client (-init from the subscription URL), real SOCKS5 traffic.
 
 Usage:
     python scripts/test-tsubasa-runtime.py V2bX-binary yamabiko-binary
+    TSUBASA_E2E_MASQUERADE=quic python scripts/test-tsubasa-runtime.py ...   # also exercise look=quic + hello=browser
 """
 import base64
 import copy
@@ -92,6 +93,9 @@ def main():
     state = {'users': [{'id': 101, 'uuid': CREDENTIAL}], 'reports': [], 'sub_requests': 0}
     lock = threading.Lock()
     sub_token = 'test-sub-token'
+    masquerade = os.environ.get('TSUBASA_E2E_MASQUERADE', 'none')
+    sni = 'www.cloudflare.com' if masquerade == 'quic' else ''
+    link_query = '?look=quic&sni=www.cloudflare.com&hello=browser' if masquerade == 'quic' else ''
 
     class Panel(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -102,8 +106,9 @@ def main():
             with lock:
                 if path == f'/s/{sub_token}':
                     state['sub_requests'] += 1
-                    # Same base64 URI output as app/Protocols/Tsubasa.php for transport=udp, masquerade=none.
-                    body = base64.b64encode(f'tsubasa://{CREDENTIAL}@127.0.0.1:{wire_port}#Tsubasa-E2E\r\n'.encode())
+                    # Same base64 URI shape as app/Protocols/Tsubasa.php.
+                    link = f'tsubasa://{CREDENTIAL}@127.0.0.1:{wire_port}{link_query}#Tsubasa-E2E\r\n'
+                    body = base64.b64encode(link.encode())
                     self.send_response(200)
                     self.send_header('Content-Type', 'text/plain')
                     self.send_header('Content-Length', str(len(body)))
@@ -112,7 +117,7 @@ def main():
                     return
                 if path.endswith('/config'):
                     body = {'protocol': 'tsubasa', 'server_port': wire_port, 'transport': 'udp',
-                            'masquerade': 'none', 'sni': '', 'look_target': '',
+                            'masquerade': masquerade, 'sni': sni, 'look_target': '',
                             'fec': False, 'fec_target': 0.001,
                             'base_config': {'pull_interval': 1, 'push_interval': 1}}
                 elif path.endswith('/user'):
@@ -196,7 +201,7 @@ def main():
             except AssertionError:
                 raise AssertionError('proxy round trip failed\n--- v2bx log ---\n' + log_path.read_text(errors='replace')[-4000:]
                                      + '\n--- yamabiko log ---\n' + (root / 'yamabiko.log').read_text(errors='replace')[-4000:])
-            print('PASS: yamabiko imported panel subscription and completed SOCKS5 TCP echo through V2bX')
+            print(f'PASS: yamabiko imported panel subscription and completed SOCKS5 TCP echo through V2bX (masquerade={masquerade})')
 
             # Step 2: traffic reaches the loopback panel through UniProxy /push.
             with lock:

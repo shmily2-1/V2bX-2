@@ -138,6 +138,8 @@ jobs:
           cp install.sh dist/management/bootstrap.sh
           mkdir -p dist/licenses
           cp third_party/sing-box/LICENSE dist/licenses/sing-box-LICENSE
+          cp third_party/tsubasa-LICENSE dist/licenses/tsubasa-LICENSE
+          cp third_party/tsubasa-NOTICE dist/licenses/tsubasa-NOTICE
           printf 'Repository: https://github.com/%s\nCommit: %s\nSource: https://github.com/%s/archive/%s.tar.gz\n' \
             "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > dist/SOURCE.txt
           cd dist

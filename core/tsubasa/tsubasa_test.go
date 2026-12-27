@@ -13,6 +13,7 @@ import (
 
 	"github.com/AFK-in-RL/tsubasa/crypto"
 	"github.com/AFK-in-RL/tsubasa/relay"
+	"github.com/AFK-in-RL/tsubasa/subscribe"
 	"github.com/shmily2-1/V2bX-2/api/panel"
 	"github.com/shmily2-1/V2bX-2/conf"
 	vCore "github.com/shmily2-1/V2bX-2/core"
@@ -186,8 +187,31 @@ func TestTsubasaConfigMapping(t *testing.T) {
 	if cfg, err := relayConfig(info); err != nil || cfg.Look != "tls" || cfg.LookName != "example.com" {
 		t.Fatalf("unexpected mapping: %+v %v", cfg, err)
 	}
+	info.Tsubasa = &panel.TsubasaNode{Transport: "faketcp", Masquerade: "quic", SNI: "example.com"}
+	if _, err := relayConfig(info); err == nil {
+		t.Fatal("quic look with faketcp must be rejected; use tls")
+	}
+	info.Tsubasa = &panel.TsubasaNode{Transport: "auto", Masquerade: "quic", SNI: "example.com"}
+	if cfg, err := relayConfig(info); err != nil || cfg.Transport != "auto" || cfg.Look != "quic" {
+		t.Fatalf("unexpected auto/quic mapping: %+v %v", cfg, err)
+	}
 	info.Tsubasa = &panel.TsubasaNode{Transport: "udp", Masquerade: "quic", SNI: ""}
 	if _, err := relayConfig(info); err == nil {
 		t.Fatal("quic look must require sni")
+	}
+}
+
+func TestTsubasa313ShareLinkHints(t *testing.T) {
+	uri := "tsubasa://user-id@example.com:15300?transport=faketcp-auto&look=quic&sni=www.example.com&hello=browser#Node"
+	node, err := subscribe.ParseURI(uri)
+	if err != nil {
+		t.Fatalf("v313.05 link rejected: %v", err)
+	}
+	if node.Transport != "faketcp-auto" || node.Look != "quic" ||
+		node.SNI != "www.example.com" || node.Hello != "browser" {
+		t.Fatalf("unexpected parsed v313.05 node: %+v", node)
+	}
+	if _, err := subscribe.ParseURI("tsubasa://user-id@example.com:15300?transport=auto"); err == nil {
+		t.Fatal("upstream parser should reject transport=auto; subscriptions must map it to faketcp-auto")
 	}
 }

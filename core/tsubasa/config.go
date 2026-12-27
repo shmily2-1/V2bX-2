@@ -38,6 +38,9 @@ func relayConfig(info *panel.NodeInfo) (relay.Config, error) {
 	}
 	switch n.Masquerade {
 	case "", "quic":
+		if cfg.Transport == "faketcp" {
+			return cfg, fmt.Errorf("tsubasa: masquerade quic requires transport udp or auto; use masquerade tls with faketcp")
+		}
 		cfg.Look = "quic"
 	case "tls":
 		if cfg.Transport != "faketcp" {

@@ -1,7 +1,7 @@
 # tsubasa 接入方案：V2bX 节点内核 + Xboard 正常订阅
 
 状态：M1–M3 已实施并通过真实链路验证（2026-12-26）；M4 发布见文末。
-依据：已核实的上游源码（AFK-in-RL/tsubasa v312.25、AFK-in-RL/yamabiko main）与本仓库现有 hysteria2 接入路径。
+依据：已核实的上游源码（AFK-in-RL/tsubasa v313.05 发布提交 14fe23b6c97e、AFK-in-RL/yamabiko v313.05）与本仓库现有 hysteria2 接入路径。
 定位：tsubasa 作为「高丢包线路专用」节点类型，与现有协议并存；不替换任何现有节点。
 
 ## 1. 目标与验收总纲
@@ -35,7 +35,7 @@ yamabiko(桌面/ iOS试验)                 V2bX 节点                    Xboar
 |---|---|---|---|---|
 | transport | string | `udp` | udp/faketcp/auto | 线路形态 |
 | masquerade | string | `quic` | quic/tls/obfs-tls/none | 伪装模式，映射见下 |
-| sni | string | 空 | 域名格式，masquerade≠none 时必填 | look 握手域名 |
+| sni | string | 空 | quic/tls 伪装时必填 | look 握手域名 |
 | look_target | string | 空 | host:port，可空 | 非本客户端握手转发的真实站点 |
 | fec | bool | true | — | 前向纠错 |
 | fec_target | float | 0.001 | [0,1) | 残余丢包预算 |
@@ -44,6 +44,7 @@ yamabiko(桌面/ iOS试验)                 V2bX 节点                    Xboar
 masquerade → relay.Config 映射（上游 config.go 校验约束已核实）：
 - `quic` → Look="quic", Obfs=false（QUIC look 与 obfs 互斥）
 - `tls` → Look="tls", Obfs=false，且 transport 必须 faketcp
+- `quic` 只搭配 `udp`/`auto`；`faketcp` 必须使用 `tls`（或 obfs-tls/none），避免生成上游无法解析的链接
 - `obfs-tls` → Look="", Obfs=true, ObfsPrefix="tls"
 - `none` → Look="", Obfs=false
 
@@ -75,9 +76,11 @@ user 列表与 push 计量复用现有 `/api/v1/server/UniProxy/user`、`/push`�
 ### 4.2 订阅输出（Tsubasa.php，UA=yamabiko/tsubasa）
 base64( 每行一个 URI )，URI 由 tsubasa `subscribe.Node.URI()` 同构拼装：
 ```
-tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}#{节点名}
+tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}&hello=browser#{节点名}
 ```
-- masquerade=obfs-tls → `obfs=tls`；transport≠udp → `transport=…`
+- `transport=auto` 在服务端保持 auto，在客户端订阅中映射为 `faketcp-auto`（上游 `subscribe.ParseURI` 不接受 auto）
+- `look=quic/tls` 附带 `hello=browser`，启用 313.05 的一轮握手探测提示；客户端仍会按服务端能力自学习
+- masquerade=obfs-tls → `obfs=tls`；transport≠udp → `transport=udp/faketcp/faketcp-auto`
 - 不带 `ip=`（StreamsOnly 无内网地址，yamabiko 走本地 SOCKS/流模式）
 - 密码含非字母数字时按 URI 规则百分号编码（uuid 无此问题）
 
@@ -106,7 +109,7 @@ tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}#{节点名}
 - 热更新：全量 `Users.Reload(peers)`——改密码保留计数、删用户断会话，返回 Removed 的 Final 计数并入末次上报，避免丢流量。
 - 计量：`Users.Users()` 的 FromClient/ToClient 为累计线上字节（含 FEC 冗余），按上次快照差分，`reset` 语义与其他核一致；**计费口径=线上字节**，套餐页注明 FEC 放大（约 1.1–2× 视丢包）。
 - 64 用户上限：`relay.MaxClients=64` 硬编码。一期 AddUsers 超限返回明确错误，面板节点说明标注上限；二期分片：每 64 用户一个 Users 组 + 独立监听端口（base+shard），订阅 URI 端口按 `uid % N` 计算，节点监听 base..base+N-1，无需改上游。
-- go.mod：上游 tag `v312.25` 及此前源码均为 PolyForm Noncommercial 许可，不能用于商业订阅。上游作者已在 2026-12-26 提交 `ca04979d` 将全仓改为 MIT（作者本人提交，MIT 可再许可），故 `require github.com/AFK-in-RL/tsubasa v1.312.25` + `replace => github.com/shmily2-1/tsubasa v0.0.0-20261226002049-ca04979d68bb` 钉在该 MIT 提交；go 指令随依赖升至 1.27.5。
+- go.mod：直接 `require github.com/AFK-in-RL/tsubasa v1.313.6-0.20261227080004-14fe23b6c97e`，对应上游 `v313.05` 发布提交 `14fe23b`（Go module tag `v1.313.5` 尚不包含该发布提交中的 socket buffer 修正），不再保留旧 fork 的 `replace`。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
 
 ## 6. Xboard 改动清单
 
@@ -144,6 +147,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - M2 完成：Xboard `Server::TYPE_TSUBASA`、`TsubasaConfig`、`ServerService`/`NodeConfig` 下发、`app/Protocols/Tsubasa.php`、后台表单与原生管理端重建；`scripts/test-tsubasa-config.php` 69 项断言通过；`check-native-build.py` 可复现。
 - M3 完成：`scripts/test-tsubasa-runtime.py` 用真实 V2bX 二进制 + 回环面板 + 真实 yamabiko CLI（`-init` 导入订阅 URL → `socks-listen` 代理 → SOCKS5 回显 → `/push` 计量 → 吊销）全部通过。**实测发现 yamabiko 原版 socks 模式不支持 `nodes` 订阅**，已在 `shmily2-1/yamabiko` 提交 `e49336b` 支持；Windows 上 `-init` 需要与可执行文件同目录的 `wintun.dll`。
 - M4：随 `v0.1.0-core-upgrade.30` 发布；一键脚本/Xboard 安装命令同步到 `.30`。
+- 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
