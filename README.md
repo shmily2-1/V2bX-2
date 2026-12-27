@@ -2,22 +2,29 @@
 
 基于 [wyx2685/V2bX](https://github.com/wyx2685/V2bX) 的独立维护版本。上游基线：`dev_new` / `71277de69efbbc86c23ad8ae02b68efd174e5756`。
 
-本仓库：**https://github.com/shmily2-1/V2bX-2**。保留 `V2bX` 可执行文件名称和原配置结构，升级三套节点内核及相关协议库。
+本仓库：**https://github.com/shmily2-1/V2bX-2**。保留 `V2bX` 可执行文件名称和原配置结构，升级四套核心：Xray、sing-box、Hysteria 2 与 tsubasa，并同步相关协议库。
 
 > 当前为升级验收版，不代表所有生产配置均已验证。先在测试节点验证客户端、流量上报、限速、证书和断线行为，再切换生产节点。不要使用旧仓库的一键脚本更新本项目，否则可能覆盖回上游版本。
 
-## 锁定内核版本（2026-12-26）
+## 锁定内核版本（2026-12-28）
 
 | 内核 | 上游项目原版本 | 本仓库版本 | 维护方式 |
 |---|---|---|---|
 | Xray | 25.12.2 + 作者 fork | **26.12.22** / Go module `v1.260327.1-0.20261222153708-cb0b20ee851d` | 官方正式版本 |
 | sing-box | 1.13.0-alpha.5 定制快照 | **1.15.0-alpha.13 + 兼容补丁** | 官方预发布源码内嵌，保留动态用户管理 |
 | Hysteria 2 core/extras | 2.6.4 | **2.14.1** | 官方模块，修复端口跳跃资源泄漏与伪装 CONNECT 探测 |
-| tsubasa （节点内核 + 配套客户端 yamabiko） | AFK-in-RL v313.05（PolyForm 非商业） | **v313.05 发布提交 / module `v1.313.6-0.20261227080004-14fe23b6c97e`，直接依赖上游** | 流模式代理节点，订阅 `tsubasa://`；312/313 线路互通，新能力需两端升级 |
+| tsubasa （relay 流模式 + 配套客户端 yamabiko） | AFK-in-RL v312.25（PolyForm 非商业） | **v313.05 发布提交 / module `v1.313.6-0.20261227080004-14fe23b6c97e`，直接依赖上游** | 流模式代理节点，订阅 `tsubasa://`；312/313 线路互通，新能力需两端升级 |
 | Go | 1.25.0 | **go 指令 1.27.5** | CI 按 go.mod 选择；本地 Go 1.27.4 由 GOTOOLCHAIN 自动拉取 1.27.5 |
 
 依赖版本以 `go.mod` / `go.sum` 和内嵌源码为准。内核版本以 `V2bX version` 实际输出为准。
-tsubasa 节点使用用户 UUID 作为密码（节点派生 PSK），不需要 TLS 证书，不需要 TUN；单节点最多 64 个用户，限速/设备数限制暂不支持（配置后会被拒绝启动）。客户端需使用 yamabiko：Windows/Linux 可用，iOS 为试验版，Android 暂无。
+
+### tsubasa 节点（上游 313.05）
+
+- tsubasa 走 relay 流模式：使用用户 UUID 作为密码并由节点派生 PSK，不需要 TLS 证书，也不需要 TUN。单节点最多 64 个用户；节点级限速/设备数限制暂不支持，配置后会被拒绝启动。
+- Xboard 节点 API 的 `transport=auto` 在订阅中输出为 yamabiko 可解析的 `faketcp-auto`；`look=quic/tls` 自动附带 `hello=browser`，两端均为 313.05 时启用浏览器形态的一轮握手提示。
+- 面板校验拒绝 `quic + faketcp` 与 `tls + udp/auto` 等无效组合，后台表单会自动联动修正传输方式和伪装模式。
+- 客户端使用 yamabiko：Windows/Linux 可用，iOS 为试验版，Android 暂无。免管理员权限的 `socks-listen` 代理模式支持导入订阅 `nodes`；Windows `-init` 需要同目录的 `wintun.dll`。
+- 完整字段、订阅格式、实现与验收记录见 [tsubasa 接入方案](docs/TSUBASA-INTEGRATION.md)。
 
 ## 协议与核心选择
 
@@ -26,6 +33,7 @@ tsubasa 节点使用用户 UUID 作为密码（节点派生 PSK），不需要 T
 | `xray` | VMess、VLESS（含 XDRIVE 传输）、Trojan、Shadowsocks、MASQUE |
 | `sing` | VMess、VLESS、Trojan、Shadowsocks、TUIC、AnyTLS、Hysteria 1、Hysteria 2、HTTP、Mixed |
 | `hysteria2` | 独立官方 Hysteria 2 |
+| `tsubasa` | tsubasa relay 流模式（需 yamabiko 客户端，订阅 `tsubasa://`） |
 
 Hysteria 1、TUIC、AnyTLS、VMess/VLESS、Shadowsocks 不全是独立可执行“内核”，它们随所选主内核及协议库更新。面板仍使用上游 V2board/Xboard 兼容 API；本次没有修改线上面板或替任何节点生成用户。
 
@@ -46,18 +54,18 @@ git clone https://github.com/shmily2-1/V2bX-2.git
 cd V2bX-2
 export GOEXPERIMENT=jsonv2
 export CGO_ENABLED=0
-TAGS='sing xray hysteria2 with_quic with_grpc with_utls with_wireguard with_acme with_gvisor'
+TAGS='sing xray hysteria2 tsubasa with_quic with_grpc with_utls with_wireguard with_acme with_gvisor'
 go build -trimpath -tags "$TAGS" -ldflags '-s -w' -o V2bX .
 ./V2bX version
 ```
 
-可通过 `xray`、`sing`、`hysteria2` 构建标签选择内核。使用 `sing` 的 QUIC 协议必须保留 `with_quic`。源码内已包含 sing-box 兼容层，不需要另拉子模块，也不需要作者 fork 在线可用。
+可通过 `xray`、`sing`、`hysteria2`、`tsubasa` 构建标签选择核心。使用 `sing` 的 QUIC 协议必须保留 `with_quic`。源码内已包含 sing-box 兼容层，不需要另拉子模块，也不需要作者 fork 在线可用。
 
 ## 安装 / 更新
 
 ### Linux 一键安装（兼容原 V2bX 命令）
 
-支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.30` **验收版 / prerelease**，内核按锁定版本构建。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
+支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前发布标签仍固定为 `v0.1.0-core-upgrade.30` **验收版 / prerelease**；`main` 已包含 tsubasa 313.05 适配，但尚未生成新 Release，因此源码构建直接使用最新依赖，一键脚本安装仍需等待下一次发布同步版本号。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
 
 与原项目命令格式一致：
 
@@ -105,12 +113,18 @@ GOEXPERIMENT=jsonv2 go test -tags "$TAGS" -count=1 -timeout 180s ./...
 python3 scripts/check-sing-patches.py
 ```
 
-- 本地回环生命周期覆盖三套内核、16 个核心/协议组合。
+- 本地回环生命周期覆盖 Xray、sing-box、Hysteria 2；tsubasa 使用真实 `relay.Client` 流模式回环验证认证、TCP echo、双向流量计数、吊销和 64 用户上限。
 - 真实回环数据面覆盖 Xray/VLESS、sing/VLESS、sing/Hysteria2、独立 Hysteria2：认证、TCP echo、双向流量计数、删除用户后的新连接拒绝。
 - 这些不等同于生产面板接入、所有协议/客户端互通、REALITY、UDP 转发、限速精度及长时间并发压测。
 - 上游需要真实面板或 ACME/DNS 的旧测试已隔离在 `integration` 标签，普通测试不联系生产服务。
 - 推送 main/PR 后自动测试并构建 Linux amd64/arm64、Windows amd64、macOS arm64。推送 `v*` 标签后仅在测试和全部构建通过时发布 **prerelease**。
 - Docker 镜像发布只允许人工触发，目标为 `ghcr.io/shmily2-1/v2bx-2`。
+
+单独验证 tsubasa 核心：
+
+```bash
+go test -tags "tsubasa" -count=1 -timeout 180s ./core/tsubasa/...
+```
 
 后续升级方法、行为变化及验证边界见 [升级说明](docs/UPGRADE.md)。sing-box 原始校验值和补丁清单见 `third_party/sing-box-patches.json`。
 
@@ -118,4 +132,4 @@ python3 scripts/check-sing-patches.py
 
 ## 来源与许可证
 
-保留上游提交历史与根目录 `LICENSE`；内嵌 sing-box 保留其 `LICENSE` 和源码，动态用户兼容代码源自 wyx2685/sing-box_mod 并作适配。构建/分发请同时保留各组成部分的许可证及源码义务。感谢 V2bX、Xray、sing-box、Hysteria 及相关上游贡献者。
+保留上游提交历史与根目录 `LICENSE`；内嵌 sing-box 保留其 `LICENSE` 和源码，动态用户兼容代码源自 wyx2685/sing-box_mod 并作适配。tsubasa 上游现行许可证为 **PolyForm Noncommercial 1.0.0**；本仓库已移除旧 fork 的 MIT `replace`，按项目方已取得的授权直接依赖上游，并在 `third_party/tsubasa-LICENSE`、`third_party/tsubasa-NOTICE` 保留许可证与 Required Notice，发布包会复制到 `dist/licenses/`。构建/分发请同时保留各组成部分的许可证及源码义务。感谢 V2bX、Xray、sing-box、Hysteria、tsubasa 及相关上游贡献者。
