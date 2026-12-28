@@ -1,3 +1,11 @@
+# 未发布：适配 tsubasa 313.43
+
+- tsubasa 升级到上游 `v313.43`（`v1.313.43`，发布提交 `52da88e`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31343` 提交 `bbe54ac`，继续保留取消 64 用户上限。
+- 同步上游 313.43 的流模式域名提前解析、连接与小流量优化、节点间路由/防火墙修复。
+- yamabiko fork 同步 313.43 并保留 `socks-listen` 订阅 `nodes` 补丁；Xboard 订阅与配置契约保持兼容。
+
+---
+
 # v0.1.0-core-upgrade.32：适配 tsubasa 313.33、取消用户上限与自动选点
 
 - tsubasa 升级到上游 `v313.33`（`v1.313.33`，发布提交 `58b7241`），迁到 `shmily2-1/tsubasa` 的 `unlimited-31333` 补丁提交 `f1f8af9`；保留取消 64 用户上限。

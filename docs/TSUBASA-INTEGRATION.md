@@ -1,7 +1,7 @@
 # tsubasa 接入方案：V2bX 节点内核 + Xboard 正常订阅
 
 状态：M1–M3 已实施并通过真实链路验证（2026-12-26）；M4 发布见文末。
-依据：已核实的上游源码（AFK-in-RL/tsubasa v313.33 发布提交 58b7241、AFK-in-RL/yamabiko v313.33）与本仓库现有 hysteria2 接入路径。
+依据：已核实的上游源码（AFK-in-RL/tsubasa v313.43 发布提交 52da88e、AFK-in-RL/yamabiko v313.43）与本仓库现有 hysteria2 接入路径。
 定位：tsubasa 作为「高丢包线路专用」节点类型，与现有协议并存；不替换任何现有节点。
 
 ## 1. 目标与验收总纲
@@ -110,7 +110,7 @@ tsubasa://{uuid}@{host}:{port}?look=quic[&sni={sni}]&hello=browser#{节点名}
 - 热更新：全量 `Users.Reload(peers)`——改密码保留计数、删用户断会话，返回 Removed 的 Final 计数并入末次上报，避免丢流量。
 - 计量：`Users.Users()` 的 FromClient/ToClient 为累计线上字节（含 FEC 冗余），按上次快照差分，`reset` 语义与其他核一致；**计费口径=线上字节**，套餐页注明 FEC 放大（约 1.1–2× 视丢包）。
 - 用户数上限：V2bX 适配器和 tsubasa relay 的 `MaxClients=64` 校验均已移除；节点不再拒绝第 65 个及以上用户，实际并发受服务器内存、CPU、会话和连接资源限制。
-- go.mod：`require github.com/AFK-in-RL/tsubasa v1.313.33`（对应上游 `v313.33` 发布提交 `58b7241`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261228072310-f1f8af933d99`（`unlimited-31333`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
+- go.mod：`require github.com/AFK-in-RL/tsubasa v1.313.43`（对应上游 `v313.43` 发布提交 `52da88e`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261228145655-bbe54ac6896a`（`unlimited-31343`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
 
 ## 6. Xboard 改动清单
 
@@ -151,6 +151,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。后续已随 `v0.1.0-core-upgrade.31` 发布，一键脚本与 Xboard 安装命令同步到 `.31`。
 - 2026-12-28：取消 tsubasa 64 用户限制；V2bX 移除 `AddUsers` 拒绝逻辑，依赖切到 `shmily2-1/tsubasa` 的 `unlimited-31333`（提交 `f1f8af9`），`relay.validatePeers` 与 tsubasa-tun peers 文件检查同时移除固定上限；新增 128 用户回归。
 - 2026-12-28：上游 `v313.33` 适配完成，依赖升级到 `v1.313.33` 并迁到 `unlimited-31333` 提交 `f1f8af9`；放开 `look=quic/tls` 的空 SNI，Xboard 订阅可省略 `sni`，同步 yamabiko 313.33 的自动站点选择/被阻断切换能力。随 `v0.1.0-core-upgrade.32` 发布，一键脚本与 Xboard 安装命令同步到 `.32`。
+- 2026-12-28：上游 `v313.43` 适配完成，V2bX 升级到 `v1.313.43` 并迁到 `unlimited-31343` 提交 `bbe54ac`；同步 yamabiko 313.43，保留 `socks-listen` 订阅 `nodes` 补丁；服务端 `cfg.Dial` 与 relay API 兼容。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
