@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/AFK-in-RL/tsubasa/relay"
 	"github.com/shmily2-1/V2bX-2/api/panel"
 	"github.com/shmily2-1/V2bX-2/common/format"
 	vCore "github.com/shmily2-1/V2bX-2/core"
@@ -38,9 +37,6 @@ func (t *Tsubasa) AddUsers(p *vCore.AddUsersParams) (int, error) {
 	}
 	for _, u := range p.Users {
 		next[u.Uuid] = u.Id
-	}
-	if len(next) > relay.MaxClients {
-		return 0, fmt.Errorf("tsubasa node %q supports at most %d users, panel assigned %d; split the node", p.Tag, relay.MaxClients, len(next))
 	}
 	n.uids = next
 	if _, err := n.users.Reload(n.peers()); err != nil {

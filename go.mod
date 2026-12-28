@@ -388,3 +388,5 @@ require (
 )
 
 replace github.com/sagernet/sing-box => ./third_party/sing-box
+
+replace github.com/AFK-in-RL/tsubasa => github.com/shmily2-1/tsubasa v0.0.0-20261228070759-c055b18c956e

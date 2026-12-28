@@ -1,3 +1,12 @@
+# 未发布：取消 tsubasa 64 用户限制
+
+- V2bX `core/tsubasa` 移除 `relay.MaxClients` 检查，面板分配超过 64 个用户时不再拒绝。
+- tsubasa relay 移除 `validatePeers` 的固定人数上限，`tsubasa-tun` 的 peers 文件与文档同步移除 64 人限制。
+- `go.mod` 使用 `shmily2-1/tsubasa` 的 `unlimited-31305` 提交 `c055b18`（基于上游 v313.05 发布提交，保留上游许可证）。
+- 新增 128 用户 `AddUsers` 回归测试。
+
+---
+
 # v0.1.0-core-upgrade.31：适配 tsubasa 313.05 与 Xboard 订阅修复
 
 - tsubasa 升级到上游发布 `v313.05`（Go module `v1.313.6-0.20261227080004-14fe23b6c97e`，发布提交 `14fe23b`），移除旧 fork replace；relay 认证、流模式 Server/Users 计量接口保持兼容。

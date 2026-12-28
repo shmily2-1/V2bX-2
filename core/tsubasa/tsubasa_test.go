@@ -166,15 +166,34 @@ func TestTsubasaRevokeClosesAccess(t *testing.T) {
 	}
 }
 
-func TestTsubasaUserCap(t *testing.T) {
-	tag := "tsubasa-cap"
+func TestTsubasaUsersAboveOldLimit(t *testing.T) {
+	tag := "tsubasa-many-users"
 	engine, info, _ := startNode(t, tag)
-	users := make([]panel.UserInfo, relay.MaxClients+1)
+	const total = 128
+	users := make([]panel.UserInfo, total)
+	n, err := engine.node(tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.mu.Lock()
 	for i := range users {
 		users[i] = panel.UserInfo{Id: i + 1, Uuid: fmt.Sprintf("00000000-0000-0000-0000-%012d", i+1)}
+		psk := make([]byte, 32)
+		psk[0], psk[1] = byte(i), byte(i>>8)
+		n.peerPSK[users[i].Uuid] = psk
 	}
-	if _, err := engine.AddUsers(&vCore.AddUsersParams{Tag: tag, NodeInfo: info, Users: users}); err == nil {
-		t.Fatal("expected an error above the per-node user cap")
+	n.mu.Unlock()
+	added, err := engine.AddUsers(&vCore.AddUsersParams{Tag: tag, NodeInfo: info, Users: users})
+	if err != nil {
+		t.Fatalf("adding more than the old 64-user limit failed: %v", err)
+	}
+	if added != total {
+		t.Fatalf("added = %d, want %d", added, total)
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if len(n.uids) != total {
+		t.Fatalf("users = %d, want %d", len(n.uids), total)
 	}
 }
 

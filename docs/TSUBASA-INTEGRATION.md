@@ -108,8 +108,8 @@ tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}&hello=browser#{节点名}
 - 用户映射：`Peer{Name: format.UserTag(tag, uuid), PSK: crypto.DerivePSK(uuid), StreamsOnly: true}`。
 - 热更新：全量 `Users.Reload(peers)`——改密码保留计数、删用户断会话，返回 Removed 的 Final 计数并入末次上报，避免丢流量。
 - 计量：`Users.Users()` 的 FromClient/ToClient 为累计线上字节（含 FEC 冗余），按上次快照差分，`reset` 语义与其他核一致；**计费口径=线上字节**，套餐页注明 FEC 放大（约 1.1–2× 视丢包）。
-- 64 用户上限：`relay.MaxClients=64` 硬编码。一期 AddUsers 超限返回明确错误，面板节点说明标注上限；二期分片：每 64 用户一个 Users 组 + 独立监听端口（base+shard），订阅 URI 端口按 `uid % N` 计算，节点监听 base..base+N-1，无需改上游。
-- go.mod：直接 `require github.com/AFK-in-RL/tsubasa v1.313.6-0.20261227080004-14fe23b6c97e`，对应上游 `v313.05` 发布提交 `14fe23b`（Go module tag `v1.313.5` 尚不包含该发布提交中的 socket buffer 修正），不再保留旧 fork 的 `replace`。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
+- 用户数上限：V2bX 适配器和 tsubasa relay 的 `MaxClients=64` 校验均已移除；节点不再拒绝第 65 个及以上用户，实际并发受服务器内存、CPU、会话和连接资源限制。
+- go.mod：`require github.com/AFK-in-RL/tsubasa v1.313.6-0.20261227080004-14fe23b6c97e`（对应上游 `v313.05` 发布提交 `14fe23b`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261228070759-c055b18c956e`（`unlimited-31305`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
 
 ## 6. Xboard 改动清单
 
@@ -132,7 +132,7 @@ tsubasa://{uuid}@{host}:{port}?look=quic&sni={sni}&hello=browser#{节点名}
 | T1 | 给定 uuid 用户，真实 relay.Client 经 V2bX tsubasa 节点 OpenStream 到本地 echo，字节往返一致 | Go 集成测试，loopback 真端口 |
 | T2 | DelUsers 后该密码握手无应答/会话关闭；改密码用户计数延续 | 同上，Reload 返回 Removed/Changed 断言 |
 | T3 | GetUserTrafficSlice 差分>0 且 reset 后归零 | 同上 |
-| T4 | 第 65 个用户 AddUsers 返回明确错误 | 同上 |
+| T4 | 加入 128 个用户成功，不再受旧 64 用户上限限制 | 同上，真实 `AddUsers`/`Users.Reload` 校验 |
 | T5 | Tsubasa.php 输出经真实 subscribe.ParseSubscription 解析成功且字段逐项相等 | PHP 离线测试 + Go 解析对拍 |
 | T6 | Shadowrocket UA 拉订阅不含 tsubasa 节点；yamabiko UA 只含 tsubasa 节点 | PHP 离线测试双 UA |
 | T7 | 端到端：测试 VPS 部署节点 → 面板建 tsubasa 节点 → 本机 yamabiko CLI（socks-listen 模式，无需 TUN）导入面板订阅 URL → curl 走本地 SOCKS 经节点访问外部目标返回 204 | 真实公网链路 |
@@ -142,12 +142,13 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 
 ## 8. 里程碑
 
-- M1 进行中：`core/tsubasa` 已实现，T1（真实 relay.Client OpenStream 回环往返 + 计量）、T2（吊销后握手认证失败）、T3（计量差分）、T4（第 65 用户报错）、配置映射校验均已在 Windows 本机真端口通过。
+- M1 进行中：`core/tsubasa` 已实现，T1（真实 relay.Client OpenStream 回环往返 + 计量）、T2（吊销后握手认证失败）、T3（计量差分）、T4（当时验证 64 上限报错，该限制已于 2026-12-28 取消）、配置映射校验均已在 Windows 本机真端口通过。
 - M1 完成（2026-12-26）：`core/tsubasa` 已实现并通过全量 `go test -tags "sing xray hysteria2 tsubasa with_quic with_grpc with_utls with_wireguard with_acme with_gvisor" ./...`。
 - M2 完成：Xboard `Server::TYPE_TSUBASA`、`TsubasaConfig`、`ServerService`/`NodeConfig` 下发、`app/Protocols/Tsubasa.php`、后台表单与原生管理端重建；`scripts/test-tsubasa-config.php` 69 项断言通过；`check-native-build.py` 可复现。
 - M3 完成：`scripts/test-tsubasa-runtime.py` 用真实 V2bX 二进制 + 回环面板 + 真实 yamabiko CLI（`-init` 导入订阅 URL → `socks-listen` 代理 → SOCKS5 回显 → `/push` 计量 → 吊销）全部通过。**实测发现 yamabiko 原版 socks 模式不支持 `nodes` 订阅**，已在 `shmily2-1/yamabiko` 提交 `e49336b` 支持；Windows 上 `-init` 需要与可执行文件同目录的 `wintun.dll`。
 - M4：随 `v0.1.0-core-upgrade.30` 发布；一键脚本/Xboard 安装命令同步到 `.30`。
 - 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。后续随 `v0.1.0-core-upgrade.31` 发布，一键脚本与 Xboard 安装命令同步到 `.31`。
+- 2026-12-28：取消 tsubasa 64 用户限制；V2bX 移除 `AddUsers` 拒绝逻辑，依赖切到 `shmily2-1/tsubasa` 的 `unlimited-31305`（提交 `c055b18`），`relay.validatePeers` 与 tsubasa-tun peers 文件检查同时移除固定上限；新增 128 用户回归。该改动尚待下一 Release，`.31` 仍为旧的 64 用户上限。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
@@ -162,7 +163,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 |---|---|
 | 上游握手加密未外部审计 | 定位增值线路，不承载主力流量；钉 tag 不追 main |
 | Android 无客户端 | 订阅页明示；不影响现有协议用户 |
-| 64 用户上限 | 一期显式报错；二期分片方案已定（§5） |
+| 大量用户资源消耗 | 不设硬上限；用户密钥、会话和连接占用随用户数增长，监控服务器 CPU/内存并按资源扩容 |
 | FEC 计费放大 | 口径=线上字节，套餐说明标注 |
 | 订阅刷新后需重启 yamabiko 生效新节点 | 引导文案注明；换密码场景 Reload 服务端即时断旧会话 |
 | 回滚 | 面板停用/删除 tsubasa 节点即断流；V2bX 二进制按现有备份原子回退；零迁移无需回滚数据库 |
@@ -172,4 +173,3 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - 节点级限速/设备数限制（上游无钩子）
 - 端口范围监听与多路径 also 下发（二期）
 - Android 客户端、iOS 上架
-- 修改上游 MaxClients 常量（用分片替代）
