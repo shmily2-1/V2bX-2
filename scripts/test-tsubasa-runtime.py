@@ -5,6 +5,7 @@ real yamabiko client (-init from the subscription URL), real SOCKS5 traffic.
 Usage:
     python scripts/test-tsubasa-runtime.py V2bX-binary yamabiko-binary
     TSUBASA_E2E_MASQUERADE=quic python scripts/test-tsubasa-runtime.py ...   # also exercise look=quic + hello=browser
+    TSUBASA_E2E_MASQUERADE=quic TSUBASA_E2E_SNI='' python scripts/test-tsubasa-runtime.py ...  # auto-selected site
 """
 import base64
 import copy
@@ -94,8 +95,14 @@ def main():
     lock = threading.Lock()
     sub_token = 'test-sub-token'
     masquerade = os.environ.get('TSUBASA_E2E_MASQUERADE', 'none')
-    sni = 'www.cloudflare.com' if masquerade == 'quic' else ''
-    link_query = '?look=quic&sni=www.cloudflare.com&hello=browser' if masquerade == 'quic' else ''
+    sni = os.environ.get('TSUBASA_E2E_SNI', 'www.cloudflare.com' if masquerade == 'quic' else '')
+    if masquerade == 'quic':
+        query = ['look=quic', 'hello=browser']
+        if sni:
+            query.insert(1, 'sni=' + sni)
+        link_query = '?' + '&'.join(query)
+    else:
+        link_query = ''
 
     class Panel(BaseHTTPRequestHandler):
         def log_message(self, *_):

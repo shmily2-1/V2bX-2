@@ -3,7 +3,7 @@ module github.com/shmily2-1/V2bX-2
 go 1.27.5
 
 require (
-	github.com/AFK-in-RL/tsubasa v1.313.6-0.20261227080004-14fe23b6c97e
+	github.com/AFK-in-RL/tsubasa v1.313.33
 	github.com/apernet/hysteria/core/v2 v2.14.1
 	github.com/apernet/hysteria/extras/v2 v2.14.1
 	github.com/beevik/ntp v1.4.4-0.20240716062501-06ef196b89ec
@@ -23,7 +23,7 @@ require (
 	github.com/xtls/reality v0.0.0-20261108101329-4bb46b2afd8b
 	github.com/xtls/xray-core v1.260327.1-0.20261222153708-cb0b20ee851d
 	go.uber.org/zap v1.27.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.12
@@ -281,7 +281,7 @@ require (
 	github.com/sagernet/cronet-go/lib/windows_arm64 v0.0.0-20261219120536-6931229edef8 // indirect
 	github.com/sagernet/fswatch v0.1.3-0.20261206004412-0f3da2cc8c36 // indirect
 	github.com/sagernet/gliderssh v0.3.4-0.20261220033922-3c435f70482b // indirect
-	github.com/sagernet/gvisor v0.0.0-20260727.0-sing-box-mod.1 // indirect
+	github.com/sagernet/gvisor v0.0.0-20260727.0-sing-box-mod.3 // indirect
 	github.com/sagernet/netlink v0.0.0-20261125120807-b006b90aa077 // indirect
 	github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b // indirect
 	github.com/sagernet/quic-go v0.61.0-sing-box-mod.12 // indirect
@@ -389,4 +389,4 @@ require (
 
 replace github.com/sagernet/sing-box => ./third_party/sing-box
 
-replace github.com/AFK-in-RL/tsubasa => github.com/shmily2-1/tsubasa v0.0.0-20261228070759-c055b18c956e
+replace github.com/AFK-in-RL/tsubasa => github.com/shmily2-1/tsubasa v0.0.0-20261228072310-f1f8af933d99

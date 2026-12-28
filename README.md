@@ -13,16 +13,16 @@
 | Xray | 25.12.2 + 作者 fork | **26.12.22** / Go module `v1.260327.1-0.20261222153708-cb0b20ee851d` | 官方正式版本 |
 | sing-box | 1.13.0-alpha.5 定制快照 | **1.15.0-alpha.13 + 兼容补丁** | 官方预发布源码内嵌，保留动态用户管理 |
 | Hysteria 2 core/extras | 2.6.4 | **2.14.1** | 官方模块，修复端口跳跃资源泄漏与伪装 CONNECT 探测 |
-| tsubasa （relay 流模式 + 配套客户端 yamabiko） | AFK-in-RL v312.25（PolyForm 非商业） | **v313.05 发布提交 + 取消 64 用户上限补丁**（module `v1.313.6-0.20261227080004-14fe23b6c97e`，replace 到 `shmily2-1/tsubasa` `v0.0.0-20261228070759-c055b18c956e`） | 流模式代理节点，订阅 `tsubasa://`；312/313 线路互通，新能力需两端升级 |
+| tsubasa （relay 流模式 + 配套客户端 yamabiko） | AFK-in-RL v312.25（PolyForm 非商业） | **v313.33 + 取消 64 用户上限补丁**（module `v1.313.33`，replace 到 `shmily2-1/tsubasa` `v0.0.0-20261228072310-f1f8af933d99`） | 流模式代理节点，订阅 `tsubasa://`；310/312/313 线路互通，新能力需两端升级 |
 | Go | 1.25.0 | **go 指令 1.27.5** | CI 按 go.mod 选择；本地 Go 1.27.4 由 GOTOOLCHAIN 自动拉取 1.27.5 |
 
 依赖版本以 `go.mod` / `go.sum` 和内嵌源码为准。内核版本以 `V2bX version` 实际输出为准。
 
-### tsubasa 节点（上游 313.05）
+### tsubasa 节点（上游 313.33）
 
 - tsubasa 走 relay 流模式：使用用户 UUID 作为密码并由节点派生 PSK，不需要 TLS 证书，也不需要 TUN。`main` 已移除固定用户数上限（当前 `.31` Release 仍保留旧的 64 用户限制，需下一版本或源码构建生效），实际并发受服务器 CPU、内存和连接资源限制；节点级限速/设备数限制仍不支持，配置后会被拒绝启动。
-- Xboard 节点 API 的 `transport=auto` 在订阅中输出为 yamabiko 可解析的 `faketcp-auto`；`look=quic/tls` 自动附带 `hello=browser`，两端均为 313.05 时启用浏览器形态的一轮握手提示。
-- 面板校验拒绝 `quic + faketcp` 与 `tls + udp/auto` 等无效组合，后台表单会自动联动修正传输方式和伪装模式。
+- Xboard 节点 API 的 `transport=auto` 在订阅中输出为 yamabiko 可解析的 `faketcp-auto`；`look=quic/tls` 自动附带 `hello=browser`，两端均为 313+ 时启用浏览器形态的一轮握手提示。313.33 起 `sni` 可以留空，由客户端从 16 个站点中自动选择，并在站点名被网络阻断时切换站点/端口。
+- 面板校验拒绝 `quic + faketcp` 与 `tls + udp/auto` 等无效组合，后台表单会自动联动修正传输方式和伪装模式；SNI 留空不再视为错误。
 - 客户端使用 yamabiko：Windows/Linux 可用，iOS 为试验版，Android 暂无。免管理员权限的 `socks-listen` 代理模式支持导入订阅 `nodes`；Windows `-init` 需要同目录的 `wintun.dll`。
 - 完整字段、订阅格式、实现与验收记录见 [tsubasa 接入方案](docs/TSUBASA-INTEGRATION.md)。
 
@@ -65,7 +65,7 @@ go build -trimpath -tags "$TAGS" -ldflags '-s -w' -o V2bX .
 
 ### Linux 一键安装（兼容原 V2bX 命令）
 
-支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.31` **验收版 / prerelease**，包含 tsubasa 313.05 适配、Xboard 订阅修复及配套安装器；`main` 已包含取消 64 用户上限补丁，但尚未生成新 Release，源码构建直接包含该补丁。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
+支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.31` **验收版 / prerelease**，包含 tsubasa 313.05 适配、Xboard 订阅修复及配套安装器；`main` 已包含 tsubasa 313.33 适配与取消 64 用户上限补丁，但尚未生成新 Release，源码构建直接包含这些改动。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
 
 与原项目命令格式一致：
 
@@ -132,4 +132,4 @@ go test -tags "tsubasa" -count=1 -timeout 180s ./core/tsubasa/...
 
 ## 来源与许可证
 
-保留上游提交历史与根目录 `LICENSE`；内嵌 sing-box 保留其 `LICENSE` 和源码，动态用户兼容代码源自 wyx2685/sing-box_mod 并作适配。tsubasa 上游现行许可证为 **PolyForm Noncommercial 1.0.0**；本仓库已移除旧 fork 的 MIT `replace`，按项目方已取得的授权使用上游 `v313.05`，并通过 `shmily2-1/tsubasa` 的 `unlimited-31305` 补丁提交移除 64 用户限制；`third_party/tsubasa-LICENSE`、`third_party/tsubasa-NOTICE` 保留许可证与 Required Notice，发布包会复制到 `dist/licenses/`。构建/分发请同时保留各组成部分的许可证及源码义务。感谢 V2bX、Xray、sing-box、Hysteria、tsubasa 及相关上游贡献者。
+保留上游提交历史与根目录 `LICENSE`；内嵌 sing-box 保留其 `LICENSE` 和源码，动态用户兼容代码源自 wyx2685/sing-box_mod 并作适配。tsubasa 上游现行许可证为 **PolyForm Noncommercial 1.0.0**；本仓库已移除旧 fork 的 MIT `replace`，按项目方已取得的授权使用上游 `v313.33`，并通过 `shmily2-1/tsubasa` 的 `unlimited-31333` 补丁提交移除 64 用户限制；`third_party/tsubasa-LICENSE`、`third_party/tsubasa-NOTICE` 保留许可证与 Required Notice，发布包会复制到 `dist/licenses/`。构建/分发请同时保留各组成部分的许可证及源码义务。感谢 V2bX、Xray、sing-box、Hysteria、tsubasa 及相关上游贡献者。

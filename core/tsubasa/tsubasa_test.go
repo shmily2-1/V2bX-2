@@ -215,20 +215,28 @@ func TestTsubasaConfigMapping(t *testing.T) {
 		t.Fatalf("unexpected auto/quic mapping: %+v %v", cfg, err)
 	}
 	info.Tsubasa = &panel.TsubasaNode{Transport: "udp", Masquerade: "quic", SNI: ""}
-	if _, err := relayConfig(info); err == nil {
-		t.Fatal("quic look must require sni")
+	if cfg, err := relayConfig(info); err != nil || cfg.Look != "quic" || cfg.LookName != "" {
+		t.Fatalf("quic look with auto-selected site: %+v %v", cfg, err)
+	}
+	info.Tsubasa = &panel.TsubasaNode{Transport: "faketcp", Masquerade: "tls", SNI: ""}
+	if cfg, err := relayConfig(info); err != nil || cfg.Look != "tls" || cfg.LookName != "" {
+		t.Fatalf("tls look with auto-selected site: %+v %v", cfg, err)
 	}
 }
 
-func TestTsubasa313ShareLinkHints(t *testing.T) {
+func TestTsubasa31333ShareLinkHints(t *testing.T) {
 	uri := "tsubasa://user-id@example.com:15300?transport=faketcp-auto&look=quic&sni=www.example.com&hello=browser#Node"
 	node, err := subscribe.ParseURI(uri)
 	if err != nil {
-		t.Fatalf("v313.05 link rejected: %v", err)
+		t.Fatalf("v313.33 link rejected: %v", err)
 	}
 	if node.Transport != "faketcp-auto" || node.Look != "quic" ||
 		node.SNI != "www.example.com" || node.Hello != "browser" {
-		t.Fatalf("unexpected parsed v313.05 node: %+v", node)
+		t.Fatalf("unexpected parsed v313.33 node: %+v", node)
+	}
+	node, err = subscribe.ParseURI("tsubasa://user-id@example.com:15300?look=quic&hello=browser#AutoSite")
+	if err != nil || node.Look != "quic" || node.SNI != "" || node.Hello != "browser" {
+		t.Fatalf("v313.33 auto-selected site link: %+v %v", node, err)
 	}
 	if _, err := subscribe.ParseURI("tsubasa://user-id@example.com:15300?transport=auto"); err == nil {
 		t.Fatal("upstream parser should reject transport=auto; subscriptions must map it to faketcp-auto")

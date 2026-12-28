@@ -1,8 +1,12 @@
-# 未发布：取消 tsubasa 64 用户限制
+# 未发布：适配 tsubasa 313.33 与取消 64 用户限制
 
+- tsubasa 升级到上游 `v313.33`（`v1.313.33`，发布提交 `58b7241`），迁到 `shmily2-1/tsubasa` 的 `unlimited-31333` 补丁提交 `f1f8af9`；保留取消 64 用户上限。
+- 同步上游 313.33 的 QUIC look 自动站点选择、站点名被阻断后的端口/站点切换、流层性能优化与安全修复。
+- V2bX 与 Xboard 放开 `look=quic/tls` 的 SNI 必填限制；SNI 留空时订阅不输出 `sni`，由 yamabiko 313.33 自动选择与切换。
+- yamabiko fork 同步到 313.33 并保留 `socks-listen` 订阅 `nodes` 补丁。
 - V2bX `core/tsubasa` 移除 `relay.MaxClients` 检查，面板分配超过 64 个用户时不再拒绝。
 - tsubasa relay 移除 `validatePeers` 的固定人数上限，`tsubasa-tun` 的 peers 文件与文档同步移除 64 人限制。
-- `go.mod` 使用 `shmily2-1/tsubasa` 的 `unlimited-31305` 提交 `c055b18`（基于上游 v313.05 发布提交，保留上游许可证）。
+- `go.mod` 使用 `shmily2-1/tsubasa` 的 `unlimited-31333` 提交 `f1f8af9`（基于上游 v313.33 发布提交，保留上游许可证）。
 - 新增 128 用户 `AddUsers` 回归测试。
 
 ---

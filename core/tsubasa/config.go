@@ -55,9 +55,6 @@ func relayConfig(info *panel.NodeInfo) (relay.Config, error) {
 		return cfg, fmt.Errorf("tsubasa: invalid masquerade %q", n.Masquerade)
 	}
 	if cfg.Look != "" {
-		if n.SNI == "" {
-			return cfg, fmt.Errorf("tsubasa: masquerade %q requires sni", n.Masquerade)
-		}
 		cfg.LookName = n.SNI
 	}
 	cfg.LookTarget = n.LookTarget

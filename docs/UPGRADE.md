@@ -60,3 +60,4 @@ REALITY：内嵌 sing-box 客户端保留完整的 X25519MLKEM768 group/share，
 `core/dataplane_test.go`：使用真实 VLESS 和 Hysteria 2 客户端连到真实本地内核，再转发到本地 TCP echo 服务。断言 payload 一致、UID 对应双向流量、删除用户后新的认证被拒绝。
 
 未将这些测试描述为公网节点、真实面板计费、全协议跨客户端互通或长期稳定性证明。
+- 2026-12-28：tsubasa 升级到上游 `v313.33`（`github.com/AFK-in-RL/tsubasa v1.313.33`），`replace` 指向 `github.com/shmily2-1/tsubasa v0.0.0-20261228072310-f1f8af933d99`（`unlimited-31333`）；保留取消 64 用户上限补丁。适配 `look=quic/tls` 省略 SNI 自动选点，并同步 yamabiko 313.33 的站点切换和连接处理；V2bX Go 全量回归与 tsubasa relay 测试通过。
