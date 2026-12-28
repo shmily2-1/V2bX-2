@@ -1,8 +1,12 @@
-# 未发布：适配 tsubasa 313.43
+# v0.1.0-core-upgrade.33：适配 tsubasa 313.43 与无人数限制版本
 
 - tsubasa 升级到上游 `v313.43`（`v1.313.43`，发布提交 `52da88e`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31343` 提交 `bbe54ac`，继续保留取消 64 用户上限。
 - 同步上游 313.43 的流模式域名提前解析、连接与小流量优化、节点间路由/防火墙修复。
 - yamabiko fork 同步 313.43 并保留 `socks-listen` 订阅 `nodes` 补丁；Xboard 订阅与配置契约保持兼容。
+- V2bX 默认面板 API 超时调整为 120 秒，避免面板响应较慢时提前断开节点拉取。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.33`。
+
+本版本仍为 prerelease。V2bX 全量 Go 回归、Xboard 81 项配置/订阅断言，以及真实 yamabiko 313.43 客户端在 `masquerade=none`、`look=quic` 固定 SNI、`look=quic` 留空 SNI 自动选点三种模式下均通过；流量上报与用户吊销通过。
 
 ---
 
