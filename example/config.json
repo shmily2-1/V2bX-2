@@ -25,7 +25,7 @@
       "ApiKey": "test",
       "NodeID": 33,
       "NodeType": "shadowsocks",
-      "Timeout": 30,
+      "Timeout": 120,
       "ListenIP": "0.0.0.0",
       "SendIP": "0.0.0.0",
       "DeviceOnlineMinTraffic": 200,
