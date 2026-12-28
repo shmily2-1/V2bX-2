@@ -3,7 +3,7 @@
 ## 1. 本次变更
 
 - 2026-12-28：tsubasa 升级到上游发布 `v313.05`（Go module `v1.313.6-0.20261227080004-14fe23b6c97e`，发布提交 `14fe23b`），移除旧 fork `replace`，改为直接依赖 `github.com/AFK-in-RL/tsubasa`。适配 `transport=auto → faketcp-auto` 订阅映射、`look` 订阅附 `hello=browser`、`quic` 与 `faketcp` 互斥校验；服务端 relay/Users/ListenWire API 保持兼容。上游现行许可为 PolyForm Noncommercial 1.0.0，按项目方已取得的原作者授权使用并保留 LICENSE/NOTICE。本变更随 `v0.1.0-core-upgrade.31` 发布。
-- 2026-12-28：取消 tsubasa 64 用户限制。V2bX 移除 `AddUsers` 上限检查，`go.mod` 通过 `replace` 指向 `github.com/shmily2-1/tsubasa v0.0.0-20261228070759-c055b18c956e`（`unlimited-31305`），同时移除 tsubasa relay `validatePeers` 和 `tsubasa-tun` peers 文件的固定人数上限；新增 128 用户回归。实际可承载用户数取决于 VPS CPU、内存、文件描述符和网络资源。
+- 2026-12-28：取消 tsubasa 64 用户限制。V2bX 移除 `AddUsers` 上限检查，`go.mod` 通过 `replace` 指向 `github.com/shmily2-1/tsubasa v0.0.0-20261228072310-f1f8af933d99`（`unlimited-31333`），同时移除 tsubasa relay `validatePeers` 和 `tsubasa-tun` peers 文件的固定人数上限；新增 128 用户回归。实际可承载用户数取决于 VPS CPU、内存、文件描述符和网络资源。本变更随 `v0.1.0-core-upgrade.32` 发布。
 - 2026-12-26：Xboard 新增 `tsubasa` 节点类型与 `tsubasa://` 订阅输出（UA `yamabiko`），配套客户端 yamabiko fork 的 `socks-listen` 模式支持订阅 `nodes`。
 - 2026-12-26：新增 `tsubasa` 节点内核（build tag `tsubasa`）：`core/tsubasa` 适配 `relay.Server{Streams:true}` 与 `StreamsOnly` 用户，`UUID → DerivePSK`、`Users.Reload` 热更新/吊销、`UserStat` 线上字节差分计量；单节点上限 64 用户。Xboard 新增节点类型与 `tsubasa://` 订阅输出（UA `yamabiko`），配套客户端 yamabiko fork 的 `socks-listen` 模式已支持订阅 `nodes`。
 - 2026-12-26：`.30` 初版曾使用 `shmily2-1/tsubasa ca04979d` 的 MIT 重许可提交；上游当前 README 明确声明仅以 PolyForm Noncommercial 1.0.0 发布，因此本次 313.05 适配已移除该 replace，按已取得授权直接使用上游发布。

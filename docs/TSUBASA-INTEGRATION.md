@@ -148,9 +148,9 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - M2 完成：Xboard `Server::TYPE_TSUBASA`、`TsubasaConfig`、`ServerService`/`NodeConfig` 下发、`app/Protocols/Tsubasa.php`、后台表单与原生管理端重建；`scripts/test-tsubasa-config.php` 69 项断言通过；`check-native-build.py` 可复现。
 - M3 完成：`scripts/test-tsubasa-runtime.py` 用真实 V2bX 二进制 + 回环面板 + 真实 yamabiko CLI（`-init` 导入订阅 URL → `socks-listen` 代理 → SOCKS5 回显 → `/push` 计量 → 吊销）全部通过。**实测发现 yamabiko 原版 socks 模式不支持 `nodes` 订阅**，已在 `shmily2-1/yamabiko` 提交 `e49336b` 支持；Windows 上 `-init` 需要与可执行文件同目录的 `wintun.dll`。
 - M4：随 `v0.1.0-core-upgrade.30` 发布；一键脚本/Xboard 安装命令同步到 `.30`。
-- 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。后续随 `v0.1.0-core-upgrade.31` 发布，一键脚本与 Xboard 安装命令同步到 `.31`。
-- 2026-12-28：取消 tsubasa 64 用户限制；V2bX 移除 `AddUsers` 拒绝逻辑，依赖切到 `shmily2-1/tsubasa` 的 `unlimited-31305`（提交 `c055b18`），`relay.validatePeers` 与 tsubasa-tun peers 文件检查同时移除固定上限；新增 128 用户回归。该改动尚待下一 Release，`.31` 仍为旧的 64 用户上限。
-- 2026-12-28：上游 `v313.33` 适配完成，依赖升级到 `v1.313.33` 并迁到 `unlimited-31333` 提交 `f1f8af9`；放开 `look=quic/tls` 的空 SNI，Xboard 订阅可省略 `sni`，同步 yamabiko 313.33 的自动站点选择/被阻断切换能力；仍未发布新 Release。
+- 2026-12-28：上游 `v313.05` 适配完成，V2bX 直接依赖 `v1.313.6-0.20261227080004-14fe23b6c97e`（发布提交 `14fe23b`）；补齐 `faketcp-auto` 订阅映射、`hello=browser`、quic/faketcp 组合校验，并重新跑回环/真实客户端验收。后续已随 `v0.1.0-core-upgrade.31` 发布，一键脚本与 Xboard 安装命令同步到 `.31`。
+- 2026-12-28：取消 tsubasa 64 用户限制；V2bX 移除 `AddUsers` 拒绝逻辑，依赖切到 `shmily2-1/tsubasa` 的 `unlimited-31333`（提交 `f1f8af9`），`relay.validatePeers` 与 tsubasa-tun peers 文件检查同时移除固定上限；新增 128 用户回归。
+- 2026-12-28：上游 `v313.33` 适配完成，依赖升级到 `v1.313.33` 并迁到 `unlimited-31333` 提交 `f1f8af9`；放开 `look=quic/tls` 的空 SNI，Xboard 订阅可省略 `sni`，同步 yamabiko 313.33 的自动站点选择/被阻断切换能力。随 `v0.1.0-core-upgrade.32` 发布，一键脚本与 Xboard 安装命令同步到 `.32`。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过

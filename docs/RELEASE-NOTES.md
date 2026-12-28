@@ -1,4 +1,4 @@
-# 未发布：适配 tsubasa 313.33 与取消 64 用户限制
+# v0.1.0-core-upgrade.32：适配 tsubasa 313.33、取消用户上限与自动选点
 
 - tsubasa 升级到上游 `v313.33`（`v1.313.33`，发布提交 `58b7241`），迁到 `shmily2-1/tsubasa` 的 `unlimited-31333` 补丁提交 `f1f8af9`；保留取消 64 用户上限。
 - 同步上游 313.33 的 QUIC look 自动站点选择、站点名被阻断后的端口/站点切换、流层性能优化与安全修复。
@@ -8,6 +8,9 @@
 - tsubasa relay 移除 `validatePeers` 的固定人数上限，`tsubasa-tun` 的 peers 文件与文档同步移除 64 人限制。
 - `go.mod` 使用 `shmily2-1/tsubasa` 的 `unlimited-31333` 提交 `f1f8af9`（基于上游 v313.33 发布提交，保留上游许可证）。
 - 新增 128 用户 `AddUsers` 回归测试。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.32`。
+
+本版本仍为 prerelease。V2bX 全量 Go 回归、Xboard 81 项配置/订阅断言，以及真实 yamabiko 313.33 客户端在 `masquerade=none`、`look=quic` 固定 SNI、`look=quic` 留空 SNI 自动选点三种模式下均通过；流量上报与用户吊销通过。
 
 ---
 
