@@ -153,6 +153,7 @@ class ProvisionTests(unittest.TestCase):
         check = p.inspect_node(node)
         self.assertEqual((check['protocol'], check['transport'], check['transports']),
                          ('tsubasa', 'udp+tcp', ['udp', 'tcp']))
+        self.assertEqual(check['ports'], [18800])
 
     def test_tsubasa_listener_detection_follows_panel_transport(self):
         self.node.update(Core='tsubasa', NodeType='tsubasa')
@@ -163,6 +164,49 @@ class ProvisionTests(unittest.TestCase):
         self.users = []
         self.document['Cores'] = [{'Type': 'tsubasa'}]
         self.assertEqual(p.preflight(self.document, allow_empty=True, allow_insecure_panel=True)[0]['users'], 0)
+
+    def test_tsubasa_port_range_validation_and_listener_ports(self):
+        self.node.update(Core='tsubasa', NodeType='tsubasa')
+        self.info = {'protocol': 'tsubasa', 'server_port': 20000, 'transport': 'auto',
+                     'ports': '20000-20063', 'tls': 0}
+        check = p.inspect_node(self.node)
+        self.assertEqual(check['transports'], ['udp', 'tcp'])
+        self.assertEqual(check['ports'], list(range(20000, 20064)))
+        for bad in ('20000-20064', '20063-20000', '20000-20003,20005', '19999-20001'):
+            with self.subTest(ports=bad):
+                self.info['ports'] = bad
+                with self.assertRaises(p.ProvisionError):
+                    p.inspect_node(self.node)
+
+    def test_wait_healthy_checks_every_tsubasa_range_port_and_transport(self):
+        self.node.update(Core='tsubasa', NodeType='tsubasa')
+        checks = [{'port': 20000, 'ports': [20000, 20001], 'transports': ['udp', 'tcp'],
+                   'transport': 'udp+tcp', 'protocol': 'tsubasa',
+                   'info': {'protocol': 'tsubasa', 'tls': 0}, 'users': 1}]
+        document = {'Nodes': [self.node]}
+        lines = [
+            'udp UNCONN 0 0 0.0.0.0:20000 0.0.0.0:* users:(("V2bX",pid=123,fd=5))',
+            'tcp LISTEN 0 4096 0.0.0.0:20000 0.0.0.0:* users:(("V2bX",pid=123,fd=6))',
+            'udp UNCONN 0 0 0.0.0.0:20001 0.0.0.0:* users:(("V2bX",pid=123,fd=7))',
+            'tcp LISTEN 0 4096 0.0.0.0:20001 0.0.0.0:* users:(("V2bX",pid=123,fd=8))',
+        ]
+        clock = [0]
+        def tick():
+            clock[0] += 10
+            return clock[0]
+        def fake_run(*args, **kwargs):
+            stdout = ('ActiveState=active\nMainPID=123\nInvocationID=inv1\n'
+                      if args and args[0] == 'systemctl' else '\n'.join(lines))
+            return subprocess.CompletedProcess(args, 0, stdout, '')
+        with patch.object(p, 'run', side_effect=fake_run), patch.object(p.time, 'sleep'), \
+                patch.object(p.time, 'monotonic', side_effect=tick):
+            self.assertEqual(p.wait_healthy(document, checks, 1000), '123')
+        del lines[-1]  # remove TCP 20001; wait must fail even though 20000 is fully listening
+        clock[0] = 0
+        with patch.object(p, 'run', side_effect=fake_run), patch.object(p.time, 'sleep'), \
+                patch.object(p.time, 'monotonic', side_effect=tick):
+            with self.assertRaisesRegex(p.ProvisionError, '超时'):
+                p.wait_healthy(document, checks, 25)
 
     def test_quick_wizard_adds_multiple_nodes_in_one_deployment_document(self):
         answers = self.quick_answers(node_id='1') + ['Y'] + self.quick_answers(core='xray', node_id='2') + ['N']

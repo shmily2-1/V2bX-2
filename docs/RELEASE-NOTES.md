@@ -1,3 +1,14 @@
+# v0.1.0-core-upgrade.36：tsubasa 原生多端口范围（端口池）
+
+- Xboard：tsubasa 节点“订阅端口”支持单端口或连续范围（例如 `20000-20063`，最多 64 个连续端口，不支持逗号列表）；范围首端口必须与“后端端口”一致。节点 API 下发 `ports`，订阅链接仍使用入口端口，完整端口池由服务端握手自动告知 yamabiko。
+- V2bX：`TsubasaNode` 新增 `ports` 字段，`core/tsubasa` 以 `HOST:FIRST-LAST` 监听；复用 tsubasa 上游 `relay.ListenWire` 原生多端口能力，覆盖 UDP、fake-TCP 和 `auto`，不依赖 Hysteria2 的 `porthop` NAT 重定向或 `hop_interval`。
+- 在线预检按 `ports` 校验范围内全部端口监听（`udp` 校验全部 UDP，`faketcp` 校验全部 TCP，`auto` 同时校验 UDP/TCP）；新增 Go 回环多端口、PHP 配置/订阅、Python 预检回归测试。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.36`。
+
+本版本仍为 prerelease。使用端口范围时需在 UFW/云安全组放行对应 TCP/UDP 端口范围。
+
+---
+
 # v0.1.0-core-upgrade.35：一键配置向导补全 tsubasa 核心
 
 - 安装与配置向导补全 `tsubasa` 核心选项：交互提示显示 `核心 (xray/sing/hysteria2/tsubasa)`；选择 `tsubasa` 后无需填写协议、伪装站点或证书，自动写入 `Core=tsubasa`、`NodeType=tsubasa`、`CertConfig.CertMode=none`。

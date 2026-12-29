@@ -183,6 +183,7 @@ type TsubasaNode struct {
 	CommonNode
 	Transport  string  `json:"transport"`  // udp / faketcp / auto
 	Masquerade string  `json:"masquerade"` // quic / tls / obfs-tls / none
+	Ports      string  `json:"ports"`      // optional FIRST-LAST listening range (max 64 ports)
 	SNI        string  `json:"sni"`
 	LookTarget string  `json:"look_target"`
 	FEC        bool    `json:"fec"`

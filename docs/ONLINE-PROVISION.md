@@ -13,7 +13,7 @@
 
 每个节点填写核心、面板地址、密钥和节点ID后，自动识别面板协议、读取域名/端口/跳跃范围，并复用或申请证书。之后选择是否继续添加下一个节点（Y/N）；选N后统一备份、写入配置并部署全部节点，默认设置开机自启。任一节点校验失败时不写入整批配置。Xboard Hysteria2 节点若返回 `masquerade.type=proxy` 和 `url`，脚本会直接复用该伪装站点，不再重复询问；面板未返回可用伪装站点时，才保留手工输入。伪装站点输入有效的 HTTP(S) 网址启用 sing-box Hysteria2 `masquerade` 反向代理，输入 `-` 清除已有值。此设置仅作用于 sing 核心，不改变 TLS 证书域名或面板节点域名。默认流程不再询问HTTP确认、证书方式、邮箱或DEPLOY，也不打印重复的安全提醒。邮箱为空，不生成虚假邮箱。
 
-选择 `tsubasa` 核心时，面板节点类型须为 `tsubasa`；向导不再询问协议、伪装站点或证书，直接写入 `CertMode=none`。预检按面板 `transport` 验证监听：`udp` 检查 UDP，`faketcp` 检查 TCP，`auto` 同时检查 UDP 与 TCP；`transport`、`masquerade`、`sni`、FEC 参数继续由 Xboard 节点 API 下发。
+选择 `tsubasa` 核心时，面板节点类型须为 `tsubasa`；向导不再询问协议、伪装站点或证书，直接写入 `CertMode=none`。预检按面板 `transport` 验证监听：`udp` 检查 UDP，`faketcp` 检查 TCP，`auto` 同时检查 UDP 与 TCP；若面板下发 `ports` 端口范围（最多 64 个连续端口，首端口须等于 `server_port`），则逐端口检查范围内全部监听；`transport`、`masquerade`、`sni`、`ports`、FEC 参数继续由 Xboard 节点 API 下发。
 
 可在一次指引中连续配置多个节点；也可在已有配置基础上继续添加。相同面板、节点ID及协议更新已有节点并保留调优字段；其他节点和核心配置保留，不会因本次只新增一个节点而丢弃其他节点。不同面板的同ID节点使用不同证书目录。
 

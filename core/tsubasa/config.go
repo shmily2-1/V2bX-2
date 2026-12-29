@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 
 	"github.com/AFK-in-RL/tsubasa/relay"
 	"github.com/shmily2-1/V2bX-2/api/panel"
@@ -69,10 +70,76 @@ func relayConfig(info *panel.NodeInfo) (relay.Config, error) {
 	return cfg, cfg.Validate()
 }
 
-func listenAddr(config *conf.Options, info *panel.NodeInfo) string {
+const maxTsubasaPorts = 64
+
+func parsePortRange(value string) (first, last int, err error) {
+	value = strings.TrimSpace(value)
+	if value == "" || len(value) > 11 {
+		return 0, 0, fmt.Errorf("tsubasa: invalid ports range %q", value)
+	}
+	parts := strings.Split(value, "-")
+	if len(parts) > 2 {
+		return 0, 0, fmt.Errorf("tsubasa: invalid ports range %q", value)
+	}
+	parse := func(text string) (int, error) {
+		if text == "" || len(text) > 5 {
+			return 0, fmt.Errorf("tsubasa: invalid ports range %q", value)
+		}
+		for _, ch := range text {
+			if ch < '0' || ch > '9' {
+				return 0, fmt.Errorf("tsubasa: invalid ports range %q", value)
+			}
+		}
+		port, err := strconv.Atoi(text)
+		if err != nil || port < 1 || port > 65535 {
+			return 0, fmt.Errorf("tsubasa: invalid ports range %q", value)
+		}
+		return port, nil
+	}
+	first, err = parse(parts[0])
+	if err != nil {
+		return 0, 0, err
+	}
+	last = first
+	if len(parts) == 2 {
+		last, err = parse(parts[1])
+		if err != nil {
+			return 0, 0, err
+		}
+	}
+	if first > last {
+		return 0, 0, fmt.Errorf("tsubasa: ports range %q is reversed", value)
+	}
+	if last-first+1 > maxTsubasaPorts {
+		return 0, 0, fmt.Errorf("tsubasa: ports range %d-%d exceeds %d ports", first, last, maxTsubasaPorts)
+	}
+	return first, last, nil
+}
+
+func listenAddr(config *conf.Options, info *panel.NodeInfo) (string, error) {
 	host := config.ListenIP
 	if host == "" {
 		host = "0.0.0.0"
 	}
-	return net.JoinHostPort(host, strconv.Itoa(info.Common.ServerPort))
+	port := info.Common.ServerPort
+	if port < 1 || port > 65535 {
+		return "", fmt.Errorf("tsubasa: server_port %d is out of range", port)
+	}
+	if info.Tsubasa != nil {
+		raw := strings.TrimSpace(info.Tsubasa.Ports)
+		if raw != "" {
+			first, last, err := parsePortRange(raw)
+			if err != nil {
+				return "", err
+			}
+			if first != port {
+				return "", fmt.Errorf("tsubasa: ports range %d-%d must start at server_port %d", first, last, port)
+			}
+			if first == last {
+				return net.JoinHostPort(host, strconv.Itoa(first)), nil
+			}
+			return net.JoinHostPort(host, fmt.Sprintf("%d-%d", first, last)), nil
+		}
+	}
+	return net.JoinHostPort(host, strconv.Itoa(port)), nil
 }

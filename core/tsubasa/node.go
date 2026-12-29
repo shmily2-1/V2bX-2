@@ -60,7 +60,10 @@ func (t *Tsubasa) AddNode(tag string, info *panel.NodeInfo, config *conf.Options
 	if err != nil {
 		return err
 	}
-	addr := listenAddr(config, info)
+	addr, err := listenAddr(config, info)
+	if err != nil {
+		return err
+	}
 	conn, err := relay.ListenWire(addr, cfg.Transport, false)
 	if err != nil {
 		return fmt.Errorf("tsubasa listen %s: %w", addr, err)

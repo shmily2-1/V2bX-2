@@ -111,6 +111,7 @@ tsubasa://{uuid}@{host}:{port}?look=quic[&sni={sni}]&hello=browser#{节点名}
 - 计量：`Users.Users()` 的 FromClient/ToClient 为累计线上字节（含 FEC 冗余），按上次快照差分，`reset` 语义与其他核一致；**计费口径=线上字节**，套餐页注明 FEC 放大（约 1.1–2× 视丢包）。
 - 用户数上限：V2bX 适配器和 tsubasa relay 的 `MaxClients=64` 校验均已移除；节点不再拒绝第 65 个及以上用户，实际并发受服务器内存、CPU、会话和连接资源限制。
 - PSK 持久化：`TrafficStateDir/tsubasa-psk-cache.json` 保存当前活跃 UUID 的派生密钥（版本号 + base64，原子替换，权限 `0600`）；启动时直接加载，缺失/损坏项再按 UUID 派生，避免 7000+ 用户重启时重复执行 Argon2id 导致长时间认证失败。
+- 多端口范围：Xboard 在节点 `port` 配置连续范围（最多 64 个，例如 `20000-20063`），`TsubasaConfig::build` 校验范围并把 `ports` 下发；V2bX `listenAddr` 将 `ListenIP + server_port` 转为 `HOST:FIRST-LAST`，直接调用 `relay.ListenWire` 原生多端口监听（UDP/fake-TCP/auto）。端口池由 tsubasa 握手自动告知 yamabiko，客户端自动测速/切换；不引入 `hop_interval` 或 `common/porthop` UDP-only NAT 依赖。
 - go.mod：`require github.com/AFK-in-RL/tsubasa v1.313.43`（对应上游 `v313.43` 发布提交 `52da88e`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261228145655-bbe54ac6896a`（`unlimited-31343`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
 
 ## 6. Xboard 改动清单
@@ -155,6 +156,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - 2026-12-28：上游 `v313.43` 适配完成，V2bX 升级到 `v1.313.43` 并迁到 `unlimited-31343` 提交 `bbe54ac`；同步 yamabiko 313.43，保留 `socks-listen` 订阅 `nodes` 补丁；服务端 `cfg.Dial` 与 relay API 兼容。随 `v0.1.0-core-upgrade.33` 发布，一键脚本与 Xboard 安装命令同步到 `.33`。
 - 2026-12-29：新增 tsubasa PSK 磁盘缓存并随 `v0.1.0-core-upgrade.34` 发布；7060 用户节点实测重启加载从约 24 分钟缩短至 6 秒，一键脚本与 Xboard 安装命令同步到 `.34`。
 - 2026-12-29：一键配置向导（`configure.py` / `provision.py`）补全 `tsubasa` 核心选项与 `transport=udp/faketcp/auto` 监听预检，随 `v0.1.0-core-upgrade.35` 发布。
+- 2026-12-29：按方案 A 接入 tsubasa 原生端口范围（最多 64 个连续端口）：Xboard 节点 `port` 范围校验/API `ports`/订阅首端口，V2bX 原生 `HOST:FIRST-LAST` 监听与逐端口预检，随 `v0.1.0-core-upgrade.36` 发布。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过

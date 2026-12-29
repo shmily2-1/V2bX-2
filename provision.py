@@ -317,6 +317,25 @@ def configure_masquerade(node, info, previous=None):
         node['Hysteria2MasqueradeURL'] = url
 
 
+def parse_tsubasa_ports(value):
+    """Parse the panel's tsubasa port range (max 64 consecutive ports)."""
+    if value in (None, ''):
+        return None
+    if not isinstance(value, (str, int)):
+        raise ProvisionError('面板 tsubasa 端口范围格式无效')
+    text = str(value).strip()
+    match = re.fullmatch(r'([0-9]{1,5})(?:-([0-9]{1,5}))?', text)
+    if not match:
+        raise ProvisionError('面板 tsubasa 端口范围格式无效')
+    first = int(match.group(1))
+    last = int(match.group(2) or first)
+    if first < 1 or last > 65535 or first > last:
+        raise ProvisionError('面板 tsubasa 端口范围无效')
+    if last - first + 1 > 64:
+        raise ProvisionError('面板 tsubasa 端口范围最多支持 64 个连续端口')
+    return list(range(first, last + 1))
+
+
 def inspect_node(node):
     info = api_get(node, 'config')
     protocol = effective_protocol(info, node['NodeType'])
@@ -328,6 +347,13 @@ def inspect_node(node):
     port = info.get('server_port')
     if isinstance(port, bool) or not str(port).isdigit() or not 1 <= int(port) <= 65535:
         raise ProvisionError('面板 server_port 必须为单个有效监听端口')
+    listen_ports = [int(port)]
+    if protocol == 'tsubasa':
+        panel_ports = info.get('ports')
+        if panel_ports not in (None, ''):
+            listen_ports = parse_tsubasa_ports(panel_ports)
+            if listen_ports[0] != int(port):
+                raise ProvisionError('面板 tsubasa 端口范围首端口必须与 server_port 一致')
     users = api_get(node, 'user').get('users')
     if not isinstance(users, list):
         raise ProvisionError('面板没有返回合法 users 数组')
@@ -351,7 +377,7 @@ def inspect_node(node):
         alpn = node.get('CertConfig', {}).get('ALPN', [])
         transports = (['tcp'] if 'h2' in alpn else []) + (['udp'] if 'h3' in alpn or 'h2' not in alpn else [])
     return {'info': info, 'protocol': protocol, 'port': int(port), 'users': len(users),
-            'transport': '+'.join(transports), 'transports': transports}
+            'ports': listen_ports, 'transport': '+'.join(transports), 'transports': transports}
 
 
 def certificate_valid(cert):
@@ -377,8 +403,10 @@ def preflight(document, public_ip=None, allow_empty=False, allow_insecure_panel=
                 raise ProvisionError('在线部署拒绝HTTP面板；如确认受信任内网传输，请显式 --allow-insecure-panel')
             print('警告：指定面板使用HTTP，API密钥会明文传输；本次由显式参数允许。')
         check = inspect_node(node)
-        print('面板验证成功：NodeID=%d 协议=%s %s/%d 授权用户=%d 跳跃范围=%s' % (
-            node['NodeID'], check['protocol'], check['transport'].upper(), check['port'], check['users'],
+        ports_label = (f"{check['ports'][0]}-{check['ports'][-1]}"
+                       if len(check.get('ports') or []) > 1 else str(check['port']))
+        print('面板验证成功：NodeID=%d 协议=%s %s/%s 授权用户=%d 跳跃范围=%s' % (
+            node['NodeID'], check['protocol'], check['transport'].upper(), ports_label, check['users'],
             check['info'].get('ports') or '无'))
         if not check['users']:
             if not allow_empty or check['protocol'] not in ('hysteria2', 'http', 'mixed', 'masque', 'tsubasa'):
@@ -452,9 +480,13 @@ def wait_healthy(document, checks, timeout):
             time.sleep(1)
             continue
         listeners = run('ss', '-H', '-lntup').stdout.splitlines()
-        listening = all(any(line.startswith(network) and re.search(r':' + str(c['port']) + r'\s', line)
-                            and 'pid=' + pid + ',' in line for line in listeners)
-                        for c in checks for network in c.get('transports', [c['transport']]))
+        def listening_port(network, port):
+            return any(line.startswith(network) and re.search(r':' + str(port) + r'\s', line)
+                       and 'pid=' + pid + ',' in line for line in listeners)
+        listening = all(listening_port(network, port)
+                        for c in checks
+                        for network in (c.get('transports') or [c['transport']])
+                        for port in (c.get('ports') or [c['port']]))
         ready = listening and pid != '0' and state.get('ActiveState') == 'active'
         if ready:
             if previous != pid:

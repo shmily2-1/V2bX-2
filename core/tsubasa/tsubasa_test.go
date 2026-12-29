@@ -30,6 +30,35 @@ func freeUDPPort(t *testing.T) int {
 	return port
 }
 
+func freeUDPPortRange(t *testing.T, count int) int {
+	t.Helper()
+	seed := 20000 + int(time.Now().UnixNano()%20000)
+	for attempt := 0; attempt < 1000; attempt++ {
+		base := 20000 + ((seed - 20000 + attempt*count) % 40000)
+		if base+count-1 > 65535 {
+			continue
+		}
+		conns := make([]*net.UDPConn, 0, count)
+		ok := true
+		for i := 0; i < count; i++ {
+			c, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: base + i})
+			if err != nil {
+				ok = false
+				break
+			}
+			conns = append(conns, c)
+		}
+		for _, c := range conns {
+			_ = c.Close()
+		}
+		if ok {
+			return base
+		}
+	}
+	t.Fatal("no free contiguous UDP port range")
+	return 0
+}
+
 func tcpEcho(t *testing.T) string {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -294,4 +323,112 @@ func TestTsubasa31333ShareLinkHints(t *testing.T) {
 	if _, err := subscribe.ParseURI("tsubasa://user-id@example.com:15300?transport=auto"); err == nil {
 		t.Fatal("upstream parser should reject transport=auto; subscriptions must map it to faketcp-auto")
 	}
+}
+
+func TestTsubasaListenAddrPortRange(t *testing.T) {
+	config := &conf.Options{ListenIP: "127.0.0.1"}
+	cases := []struct {
+		name   string
+		port   int
+		ports  string
+		want   string
+		bad    bool
+	}{
+		{name: "single", port: 15300, want: "127.0.0.1:15300"},
+		{name: "range", port: 20000, ports: "20000-20063", want: "127.0.0.1:20000-20063"},
+		{name: "single in ports", port: 20000, ports: "20000", want: "127.0.0.1:20000"},
+		{name: "too many", port: 20000, ports: "20000-20064", bad: true},
+		{name: "reversed", port: 20000, ports: "20010-20000", bad: true},
+		{name: "comma list", port: 20000, ports: "20000-20003,20005", bad: true},
+		{name: "mismatched start", port: 20001, ports: "20000-20003", bad: true},
+		{name: "invalid server_port", port: 0, want: "", bad: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			info := &panel.NodeInfo{
+				Type:   "tsubasa",
+				Common: &panel.CommonNode{ServerPort: tc.port},
+				Tsubasa: &panel.TsubasaNode{Transport: "auto", Masquerade: "quic", Ports: tc.ports},
+			}
+			got, err := listenAddr(config, info)
+			if tc.bad {
+				if err == nil {
+					t.Fatalf("listenAddr(%d, %q) = %q, want error", tc.port, tc.ports, got)
+				}
+				return
+			}
+			if err != nil || got != tc.want {
+				t.Fatalf("listenAddr(%d, %q) = %q, %v; want %q", tc.port, tc.ports, got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTsubasaUDPPortRangeRoundTrip(t *testing.T) {
+	const count = 3
+	base := freeUDPPortRange(t, count)
+	tag := "tsubasa-range-roundtrip"
+	engineIface, err := New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := engineIface.(*Tsubasa)
+	t.Cleanup(func() { _ = engine.Close() })
+	info := &panel.NodeInfo{
+		Type:   "tsubasa",
+		Common: &panel.CommonNode{ServerPort: base},
+		Tsubasa: &panel.TsubasaNode{
+			Transport:  "udp",
+			Masquerade: "none",
+			Ports:      fmt.Sprintf("%d-%d", base, base+count-1),
+			FEC:        false,
+		},
+	}
+	opts := &conf.Options{ListenIP: "127.0.0.1"}
+	if err := engine.AddNode(tag, info, opts); err != nil {
+		t.Fatal(err)
+	}
+	uuid := "11111111-2222-3333-4444-555555555555"
+	if _, err := engine.AddUsers(&vCore.AddUsersParams{
+		Tag: tag, NodeInfo: info, Users: []panel.UserInfo{{Id: 42, Uuid: uuid}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < count; i++ {
+		c, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: base + i})
+		if err == nil {
+			_ = c.Close()
+			t.Fatalf("port %d was not bound by the tsubasa range listener", base+i)
+		}
+	}
+	local, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = local.Close() })
+	cfg := relay.Config{PSK: crypto.DerivePSK(uuid), Streams: true, MaxWire: 1452, Transport: "udp"}
+	client := relay.NewClient(local, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: base}, cfg, 0)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := client.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	echo := tcpEcho(t)
+	stream, err := client.OpenStream(echo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := []byte("tsubasa-port-range-roundtrip")
+	if _, err := stream.Write(payload); err != nil {
+		t.Fatal(err)
+	}
+	_ = stream.SetReadDeadline(time.Now().Add(8 * time.Second))
+	got := make([]byte, len(payload))
+	if _, err := io.ReadFull(stream, got); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("echo mismatch: got %q", got)
+	}
+	_ = stream.Close()
 }
