@@ -1,3 +1,14 @@
+# v0.1.0-core-upgrade.37：适配 tsubasa 313.71
+
+- tsubasa 升级到上游 `v313.71`（`v1.313.71`，发布提交 `d835a17`），依赖 `github.com/AFK-in-RL/tsubasa v1.313.71`，`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31371` 提交 `a96aa21`，保留取消 64 用户上限补丁。
+- 包含上游 313.70/313.71 服务端安全修复：防止持有密码的客户端用单个短报文或伪造流量报告使服务端退出；同步内存、流传输、FEC、QUIC 伪装（浏览器长度/29 个 Akamai 站点）与 `auto` fake-TCP 自动回退优化。
+- yamabiko fork 同步上游 313.71 并保留 `socks-listen` 订阅 `nodes` 补丁，提交 `802cee6`。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.37`。
+
+本版本仍为 prerelease。V2bX 全量 Go 回归、tsubasa 多端口/Psk 缓存/Socks 运行测试和 Xboard 100 项配置/订阅断言通过。
+
+---
+
 # v0.1.0-core-upgrade.36：tsubasa 原生多端口范围（端口池）
 
 - Xboard：tsubasa 节点“订阅端口”支持单端口或连续范围（例如 `20000-20063`，最多 64 个连续端口，不支持逗号列表）；范围首端口必须与“后端端口”一致。节点 API 下发 `ports`，订阅链接仍使用入口端口，完整端口池由服务端握手自动告知 yamabiko。

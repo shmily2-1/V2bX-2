@@ -65,3 +65,4 @@ REALITY：内嵌 sing-box 客户端保留完整的 X25519MLKEM768 group/share，
 - 2026-12-29：tsubasa 用户 PSK 增加磁盘缓存（`TrafficStateDir/tsubasa-psk-cache.json`）；重启节点直接恢复已派生密钥，避免数千用户重复 Argon2id 派生导致长达数十分钟的认证失败。缓存采用版本校验、原子写入与 `0600` 权限，损坏项自动回退派生。本变更随 `v0.1.0-core-upgrade.34` 发布。
 - 2026-12-29：一键配置向导补全 `tsubasa` 核心选项，按面板 `transport` 校验 UDP/TCP 监听并生成无证书配置；随 `v0.1.0-core-upgrade.35` 发布，二进制内核不变。
 - 2026-12-29：tsubasa 接入原生端口范围（最多 64 个连续端口）：Xboard 下发 `ports`，V2bX 直接绑定 `HOST:FIRST-LAST` 并支持 UDP/fake-TCP/auto；随 `v0.1.0-core-upgrade.36` 发布。使用端口范围需在 UFW/云安全组放行对应端口。
+- 2026-12-30：tsubasa 升级到上游 `v313.71`（`v1.313.71`，发布提交 `d835a17`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31371` 提交 `a96aa21`；包含 313.70/313.71 服务端安全修复（单包/流量报告导致服务端退出）、内存/流/FEC/QUIC 伪装优化；yamabiko fork 同步 313.71 提交 `802cee6`。随 `v0.1.0-core-upgrade.37` 发布。
