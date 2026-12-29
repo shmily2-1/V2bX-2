@@ -1,3 +1,14 @@
+# v0.1.0-core-upgrade.35：一键配置向导补全 tsubasa 核心
+
+- 安装与配置向导补全 `tsubasa` 核心选项：交互提示显示 `核心 (xray/sing/hysteria2/tsubasa)`；选择 `tsubasa` 后无需填写协议、伪装站点或证书，自动写入 `Core=tsubasa`、`NodeType=tsubasa`、`CertConfig.CertMode=none`。
+- `provision.py` 在线预检支持 `tsubasa`：自动探测 Xboard `NodeType=tsubasa`，按面板 `transport` 校验监听（`udp` → UDP，`faketcp` → TCP，`auto` → UDP+TCP）；空用户节点可通过快速部署等待面板分配。
+- 新增 `configure.py`/`provision.py` 的 tsubasa 向导回归测试；程序二进制与 `.34` 相同，仅更新管理脚本与配置向导。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.35`。
+
+本版本仍为 prerelease。离线 Python 回归（`test-bootstrap.py` 44 项、`test-provision.py` 55 项）通过。
+
+---
+
 # v0.1.0-core-upgrade.34：tsubasa PSK 磁盘缓存优化
 
 - 新增 tsubasa PSK 磁盘缓存：`TrafficStateDir/tsubasa-psk-cache.json` 保存当前活跃用户派生密钥，版本校验、原子写入、权限 `0600`，启动时直接加载。

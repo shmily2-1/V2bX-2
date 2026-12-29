@@ -21,6 +21,7 @@ PROTOCOLS = {
     'xray': ('vmess', 'vless', 'trojan', 'shadowsocks', 'masque'),
     'sing': ('vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'http', 'mixed'),
     'hysteria2': ('hysteria2',),
+    'tsubasa': ('tsubasa',),
 }
 
 
@@ -112,7 +113,7 @@ def validate(document):
         key = api.get('ApiKey')
         if not isinstance(key, str) or key in ('', 'test', 'REPLACE_WITH_YOUR_PANEL_KEY'):
             raise ValueError('ApiKey 为空或仍是示例占位值')
-        if api.get('NodeType') not in ('vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'v2ray', 'http', 'mixed', 'masque'):
+        if api.get('NodeType') not in ('vmess', 'vless', 'trojan', 'shadowsocks', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'v2ray', 'http', 'mixed', 'masque', 'tsubasa'):
             raise ValueError('NodeType 无效')
         cert = options.get('CertConfig', {}) or {}
         if not isinstance(cert, dict) or cert.get('CertMode', '') not in ('', 'none', 'file', 'self', 'http', 'dns'):
@@ -188,12 +189,14 @@ def generate_document():
         key = required('面板 ApiKey（不回显）', secret=True)
         if key in ('test', 'REPLACE_WITH_YOUR_PANEL_KEY'):
             raise ValueError('不能使用示例 ApiKey')
-        protocol = 'hysteria2' if core == 'hysteria2' else choose('协议', PROTOCOLS[core], 'vless')
+        protocol = core if core in ('hysteria2', 'tsubasa') else choose('协议', PROTOCOLS[core], 'vless')
         node_type = protocol
         if protocol == 'hysteria2':
             panel = choose('Hysteria2 面板 API', ('xboard', 'hysteria2'), 'xboard')
             node_type = 'hysteria' if panel == 'xboard' else 'hysteria2'
             print('Xboard 需设置 version=2，跳跃范围由面板下发；不要把公网范围写为监听端口。')
+        elif protocol == 'tsubasa':
+            print('tsubasa 走 relay 流模式，不需要证书；传输与伪装参数由 Xboard 节点配置下发。')
         masquerade_url = ''
         if core == 'sing' and protocol == 'hysteria2':
             masquerade_url = ask('Hysteria2伪装站点地址（HTTP(S)，可空关闭）', '')
@@ -203,11 +206,12 @@ def generate_document():
         send = ask('出站 IP', '0.0.0.0')
         ipaddress.ip_address(listen)
         ipaddress.ip_address(send)
+        certificate = {'CertMode': 'none'} if protocol == 'tsubasa' else cert_config(protocol)
         node = {
             'Core': core, 'ApiHost': host, 'ApiKey': key, 'NodeID': int(raw_id),
             'NodeType': node_type, 'Timeout': 30, 'ListenIP': listen, 'SendIP': send,
             'DeviceOnlineMinTraffic': 200, 'ReportMinTraffic': 0,
-            'CertConfig': cert_config(protocol),
+            'CertConfig': certificate,
         }
         if core == 'sing':
             node.update(EnableTFO=False, EnableSniff=True)

@@ -30,7 +30,7 @@ import configure as cfg
 
 SERVICE = 'V2bX.service'
 DROPIN = Path('/run/systemd/system/V2bX.service.d/90-v2bx-provision.conf')
-TYPES = ('hysteria', 'vless', 'vmess', 'trojan', 'shadowsocks', 'tuic', 'anytls', 'hysteria2', 'http', 'mixed', 'masque')
+TYPES = ('hysteria', 'vless', 'vmess', 'trojan', 'shadowsocks', 'tuic', 'anytls', 'hysteria2', 'http', 'mixed', 'masque', 'tsubasa')
 
 
 class ProvisionError(ValueError):
@@ -335,7 +335,18 @@ def inspect_node(node):
         raise ProvisionError('HTTP/Mixed/MASQUE 用户必须包含 uuid 用户名和显式 password')
     if info.get('network') == 'xdrive':
         raise ProvisionError('XDRIVE 不监听 TCP 端口，请使用手工配置和 export-node 验证实际存储会话；在线部署尚不支持这种健康检查')
-    transports = ['udp' if protocol in ('hysteria', 'hysteria2', 'tuic') else 'tcp']
+    if protocol == 'tsubasa':
+        panel_transport = str(info.get('transport') or 'udp').lower()
+        if panel_transport == 'auto':
+            transports = ['udp', 'tcp']
+        elif panel_transport == 'udp':
+            transports = ['udp']
+        elif panel_transport == 'faketcp':
+            transports = ['tcp']
+        else:
+            raise ProvisionError('tsubasa 面板 transport 无效')
+    else:
+        transports = ['udp' if protocol in ('hysteria', 'hysteria2', 'tuic') else 'tcp']
     if protocol == 'masque':
         alpn = node.get('CertConfig', {}).get('ALPN', [])
         transports = (['tcp'] if 'h2' in alpn else []) + (['udp'] if 'h3' in alpn or 'h2' not in alpn else [])
@@ -370,7 +381,7 @@ def preflight(document, public_ip=None, allow_empty=False, allow_insecure_panel=
             node['NodeID'], check['protocol'], check['transport'].upper(), check['port'], check['users'],
             check['info'].get('ports') or '无'))
         if not check['users']:
-            if not allow_empty or check['protocol'] not in ('hysteria2', 'http', 'mixed', 'masque'):
+            if not allow_empty or check['protocol'] not in ('hysteria2', 'http', 'mixed', 'masque', 'tsubasa'):
                 raise ProvisionError('该节点没有授权用户；该协议未验证空授权等待模式')
         cert = node.get('CertConfig', {})
         mode = cert.get('CertMode', 'none')

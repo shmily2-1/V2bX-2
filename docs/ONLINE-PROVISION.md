@@ -5,13 +5,15 @@
 菜单1、菜单15或 `v2bx generate` 对每个节点读取四项：
 
 ~~~text
-核心 (xray/sing/hysteria2) [sing]:
+核心 (xray/sing/hysteria2/tsubasa) [sing]:
 面板地址:
 面板密钥（不回显）:
 节点ID:
 ~~~
 
 每个节点填写核心、面板地址、密钥和节点ID后，自动识别面板协议、读取域名/端口/跳跃范围，并复用或申请证书。之后选择是否继续添加下一个节点（Y/N）；选N后统一备份、写入配置并部署全部节点，默认设置开机自启。任一节点校验失败时不写入整批配置。Xboard Hysteria2 节点若返回 `masquerade.type=proxy` 和 `url`，脚本会直接复用该伪装站点，不再重复询问；面板未返回可用伪装站点时，才保留手工输入。伪装站点输入有效的 HTTP(S) 网址启用 sing-box Hysteria2 `masquerade` 反向代理，输入 `-` 清除已有值。此设置仅作用于 sing 核心，不改变 TLS 证书域名或面板节点域名。默认流程不再询问HTTP确认、证书方式、邮箱或DEPLOY，也不打印重复的安全提醒。邮箱为空，不生成虚假邮箱。
+
+选择 `tsubasa` 核心时，面板节点类型须为 `tsubasa`；向导不再询问协议、伪装站点或证书，直接写入 `CertMode=none`。预检按面板 `transport` 验证监听：`udp` 检查 UDP，`faketcp` 检查 TCP，`auto` 同时检查 UDP 与 TCP；`transport`、`masquerade`、`sni`、FEC 参数继续由 Xboard 节点 API 下发。
 
 可在一次指引中连续配置多个节点；也可在已有配置基础上继续添加。相同面板、节点ID及协议更新已有节点并保留调优字段；其他节点和核心配置保留，不会因本次只新增一个节点而丢弃其他节点。不同面板的同ID节点使用不同证书目录。
 
@@ -31,7 +33,7 @@ HTTP面板直接连接。需要TCP80且被可识别的systemd服务占用时，�
 
 安装 Release 后执行 v2bx generate，或菜单15。菜单0编辑私有副本再执行在线预检；离线方式仍有 v2bx generate --offline，--root 隔离模式不连接面板、不申请证书、不操作宿主服务。
 
-1. 填核心 sing / xray / hysteria2、面板地址、密钥、节点ID。可auto读取协议，绝不在节点创建面板用户。
+1. 填核心 sing / xray / hysteria2 / tsubasa、面板地址、密钥、节点ID。可auto读取协议，绝不在节点创建面板用户。
 2. 验证 UniProxy/config 和 UniProxy/user 的真实JSON；验证单监听端口、核心协议兼容。读取密钥不回显，错误URL不输出，禁止重定向。
 3. HTTPS是默认安全边界；HTTP面板会直接继续配置并提示风险。指定HTTP公网面板意味着密钥会明文传输，建议另行升级面板HTTPS。
 4. 按面板TLS设置配置证书。HTTP/DNS都沿用原项目内置lego申请Let's Encrypt；HTTP-01用TCP80，不是UDP443。要求域名正确解析、可达的AAAA、公网TCP80云安全组和主机规则。已有证书会验证有效期、域名、链及私钥匹配。密钥0600；不使用自签名替代公共证书。

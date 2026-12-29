@@ -154,6 +154,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - 2026-12-28：上游 `v313.33` 适配完成，依赖升级到 `v1.313.33` 并迁到 `unlimited-31333` 提交 `f1f8af9`；放开 `look=quic/tls` 的空 SNI，Xboard 订阅可省略 `sni`，同步 yamabiko 313.33 的自动站点选择/被阻断切换能力。随 `v0.1.0-core-upgrade.32` 发布，一键脚本与 Xboard 安装命令同步到 `.32`。
 - 2026-12-28：上游 `v313.43` 适配完成，V2bX 升级到 `v1.313.43` 并迁到 `unlimited-31343` 提交 `bbe54ac`；同步 yamabiko 313.43，保留 `socks-listen` 订阅 `nodes` 补丁；服务端 `cfg.Dial` 与 relay API 兼容。随 `v0.1.0-core-upgrade.33` 发布，一键脚本与 Xboard 安装命令同步到 `.33`。
 - 2026-12-29：新增 tsubasa PSK 磁盘缓存并随 `v0.1.0-core-upgrade.34` 发布；7060 用户节点实测重启加载从约 24 分钟缩短至 6 秒，一键脚本与 Xboard 安装命令同步到 `.34`。
+- 2026-12-29：一键配置向导（`configure.py` / `provision.py`）补全 `tsubasa` 核心选项与 `transport=udp/faketcp/auto` 监听预检，随 `v0.1.0-core-upgrade.35` 发布。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过

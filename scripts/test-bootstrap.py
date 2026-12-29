@@ -212,14 +212,16 @@ sys.stdout.buffer.write(zipfile.ZipFile(archive).read(member))
 
     def node_answers(self, core='sing', protocol='vless', key='local-test-key', node_id='7'):
         answers = [core, node_id, 'https://test-panel.invalid', key]
-        if core != 'hysteria2':
+        if core not in ('hysteria2', 'tsubasa'):
             answers += [protocol]
         if protocol == 'hysteria2' or core == 'hysteria2':
             answers += ['xboard']
         if core == 'sing' and protocol == 'hysteria2':
             answers += ['']  # optional Hysteria2 masquerade proxy URL
         answers += ['', '']  # IPv4 defaults
-        if protocol in ('hysteria', 'hysteria2', 'trojan', 'tuic', 'anytls') or core == 'hysteria2':
+        if core == 'tsubasa':
+            pass
+        elif protocol in ('hysteria', 'hysteria2', 'trojan', 'tuic', 'anytls') or core == 'hysteria2':
             answers += ['file', 'node.test.invalid', '', '']
         else:
             answers += ['none']
@@ -255,6 +257,14 @@ sys.stdout.buffer.write(zipfile.ZipFile(archive).read(member))
         node = json.loads((self.base / 'config/config.json').read_text())['Nodes'][0]
         self.assertEqual(node['Core'], 'sing')
         self.assertEqual(node['NodeType'], 'hysteria')
+
+    def test_tsubasa_offline_wizard_uses_core_without_certificate_prompt(self):
+        self.run_wizard(self.node_answers(core='tsubasa', node_id='9') + ['n'])
+        document = json.loads((self.base / 'config/config.json').read_text())
+        self.assertEqual([core['Type'] for core in document['Cores']], ['tsubasa'])
+        node = document['Nodes'][0]
+        self.assertEqual((node['Core'], node['NodeType'], node['NodeID']), ('tsubasa', 'tsubasa', 9))
+        self.assertEqual(node['CertConfig'], {'CertMode': 'none'})
 
     def test_sing_hysteria2_configures_masquerade_url(self):
         answers = self.node_answers(protocol='hysteria2')

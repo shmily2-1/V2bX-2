@@ -130,12 +130,39 @@ class ProvisionTests(unittest.TestCase):
             document = p.quick_wizard()
         self.assertEqual(ask.call_count, 5)
         self.assertEqual([c.args[0].split(': ')[0] for c in ask.call_args_list],
-                         ['核心 (xray/sing/hysteria2) [sing]', '面板地址', '面板密钥（不回显）', '节点ID',
+                         ['核心 (xray/sing/hysteria2/tsubasa) [sing]', '面板地址', '面板密钥（不回显）', '节点ID',
                           '是否继续添加节点？ (Y/N) [N]'])
         node = document['Nodes'][0]
         self.assertEqual((node['Core'], node['NodeType'], node['NodeID']), ('sing', 'vless', 1))
         self.assertEqual(node['CertConfig'], {'CertMode': 'none'})
         self.assertEqual([q['node_type'][0] for q in self.requests], ['hysteria', 'vless'])
+
+    def test_quick_tsubasa_wizard_probes_node_and_uses_no_certificate(self):
+        self.info = {'protocol': 'tsubasa', 'server_port': 18800, 'transport': 'auto',
+                     'masquerade': 'quic', 'sni': 'www.nvidia.com', 'look_target': '',
+                     'fec': True, 'fec_target': 0.001, 'tls': 0}
+        answers = self.quick_answers(core='tsubasa', node_id='269') + ['N']
+        with patch('builtins.input', side_effect=answers) as ask:
+            document = p.quick_wizard()
+        self.assertEqual(ask.call_count, 5)
+        node = document['Nodes'][0]
+        self.assertEqual((node['Core'], node['NodeType'], node['NodeID']), ('tsubasa', 'tsubasa', 269))
+        self.assertEqual(node['CertConfig'], {'CertMode': 'none'})
+        self.assertEqual([core['Type'] for core in document['Cores']], ['tsubasa'])
+        self.assertEqual(self.requests[-1]['node_type'], ['tsubasa'])
+        check = p.inspect_node(node)
+        self.assertEqual((check['protocol'], check['transport'], check['transports']),
+                         ('tsubasa', 'udp+tcp', ['udp', 'tcp']))
+
+    def test_tsubasa_listener_detection_follows_panel_transport(self):
+        self.node.update(Core='tsubasa', NodeType='tsubasa')
+        for transport, expected in (('udp', ['udp']), ('faketcp', ['tcp']), ('auto', ['udp', 'tcp'])):
+            with self.subTest(transport=transport):
+                self.info = {'protocol': 'tsubasa', 'server_port': 18800, 'transport': transport, 'tls': 0}
+                self.assertEqual(p.inspect_node(self.node)['transports'], expected)
+        self.users = []
+        self.document['Cores'] = [{'Type': 'tsubasa'}]
+        self.assertEqual(p.preflight(self.document, allow_empty=True, allow_insecure_panel=True)[0]['users'], 0)
 
     def test_quick_wizard_adds_multiple_nodes_in_one_deployment_document(self):
         answers = self.quick_answers(node_id='1') + ['Y'] + self.quick_answers(core='xray', node_id='2') + ['N']
