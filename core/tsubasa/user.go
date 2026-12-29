@@ -42,6 +42,7 @@ func (t *Tsubasa) AddUsers(p *vCore.AddUsersParams) (int, error) {
 	if _, err := n.users.Reload(n.peers()); err != nil {
 		return 0, fmt.Errorf("tsubasa reload users: %w", err)
 	}
+	n.flushPSKCacheLocked()
 	return len(p.Users), nil
 }
 
@@ -57,12 +58,16 @@ func (t *Tsubasa) DelUsers(users []panel.UserInfo, tag string, _ *panel.NodeInfo
 			n.finalUID[u.Uuid] = uid
 		}
 		delete(n.uids, u.Uuid)
-		delete(n.peerPSK, u.Uuid)
+		if _, ok := n.peerPSK[u.Uuid]; ok {
+			delete(n.peerPSK, u.Uuid)
+			n.pskDirty = true
+		}
 	}
 	res, err := n.users.Reload(n.peers())
 	if err != nil {
 		return fmt.Errorf("tsubasa reload users: %w", err)
 	}
+	n.flushPSKCacheLocked()
 	// Removed users' final byte counts must reach the panel once; keep the
 	// unreported delta so GetUserTrafficSlice drains it after the reload.
 	for _, st := range res.Final {

@@ -197,6 +197,59 @@ func TestTsubasaUsersAboveOldLimit(t *testing.T) {
 	}
 }
 
+func TestTsubasaPSKCacheSurvivesRestart(t *testing.T) {
+	tag := "tsubasa-psk-cache"
+	dir := t.TempDir()
+	uuid := "22222222-3333-4444-5555-666666666666"
+	info := &panel.NodeInfo{
+		Type:   "tsubasa",
+		Common: &panel.CommonNode{ServerPort: freeUDPPort(t)},
+		Tsubasa: &panel.TsubasaNode{
+			Transport:  "udp",
+			Masquerade: "none",
+			FEC:        false,
+		},
+	}
+	opts := &conf.Options{ListenIP: "127.0.0.1", TrafficStateDir: dir}
+	start := func() *Tsubasa {
+		coreIface, err := New(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		engine := coreIface.(*Tsubasa)
+		if err := engine.AddNode(tag, info, opts); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = engine.Close() })
+		return engine
+	}
+	engine := start()
+	if _, err := engine.AddUsers(&vCore.AddUsersParams{
+		Tag: tag, NodeInfo: info,
+		Users: []panel.UserInfo{{Id: 9, Uuid: uuid}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if psk := loadPSKCache(dir)[uuid]; len(psk) != 32 {
+		t.Fatalf("PSK cache was not written: len=%d", len(psk))
+	}
+	if err := engine.Close(); err != nil {
+		t.Fatal(err)
+	}
+	info.Common.ServerPort = freeUDPPort(t)
+	engine = start()
+	n, err := engine.node(tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.mu.Lock()
+	psk := n.peerPSK[uuid]
+	n.mu.Unlock()
+	if len(psk) != 32 {
+		t.Fatalf("PSK cache was not loaded on restart: len=%d", len(psk))
+	}
+}
+
 func TestTsubasaConfigMapping(t *testing.T) {
 	info := &panel.NodeInfo{Type: "tsubasa", Tsubasa: &panel.TsubasaNode{Transport: "udp", Masquerade: "tls", SNI: "example.com"}}
 	if _, err := relayConfig(info); err == nil {

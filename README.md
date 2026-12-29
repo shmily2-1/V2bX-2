@@ -20,7 +20,8 @@
 
 ### tsubasa 节点（上游 313.43）
 
-- tsubasa 走 relay 流模式：使用用户 UUID 作为密码并由节点派生 PSK，不需要 TLS 证书，也不需要 TUN。`main` 已移除固定用户数上限（当前 `.31` Release 仍保留旧的 64 用户限制，需下一版本或源码构建生效），实际并发受服务器 CPU、内存和连接资源限制；节点级限速/设备数限制仍不支持，配置后会被拒绝启动。
+- tsubasa 走 relay 流模式：使用用户 UUID 作为密码并由节点派生 PSK，不需要 TLS 证书，也不需要 TUN。`.33` Release 与 `main` 均已移除固定用户数上限，实际并发受服务器 CPU、内存和连接资源限制；节点级限速/设备数限制仍不支持，配置后会被拒绝启动。
+- 用户 PSK 会按节点持久化到 `TrafficStateDir/tsubasa-psk-cache.json`（仅保留当前活跃用户，原子写入 `0600`）；重启后直接加载缓存，避免大量用户再次执行 Argon2id 派生造成长时间认证失败。
 - Xboard 节点 API 的 `transport=auto` 在订阅中输出为 yamabiko 可解析的 `faketcp-auto`；`look=quic/tls` 自动附带 `hello=browser`，两端均为 313+ 时启用浏览器形态的一轮握手提示。313.33 起 `sni` 可以留空，由客户端从 16 个站点中自动选择，并在站点名被网络阻断时切换站点/端口；313.43 继续优化流模式按域名提前连接及小流量发送。
 - 面板校验拒绝 `quic + faketcp` 与 `tls + udp/auto` 等无效组合，后台表单会自动联动修正传输方式和伪装模式；SNI 留空不再视为错误。
 - 客户端使用 yamabiko：Windows/Linux 可用，iOS 为试验版，Android 暂无。免管理员权限的 `socks-listen` 代理模式支持导入订阅 `nodes`；Windows `-init` 需要同目录的 `wintun.dll`。

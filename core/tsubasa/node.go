@@ -34,6 +34,8 @@ type node struct {
 	mu       sync.Mutex
 	uids     map[string]int    // uuid -> panel UID
 	peerPSK  map[string][]byte // uuid -> derived key, cached: derivation is deliberately expensive
+	pskCache string            // persistent PSK cache file; empty disables persistence
+	pskDirty bool              // active UUID set or derived keys changed
 	reported map[string][2]uint64
 	final    map[string][2]uint64 // counters of removed users, drained once by the reporter
 	finalUID map[string]int       // last panel UID of removed users, so their final bytes still reach the panel
@@ -69,7 +71,8 @@ func (t *Tsubasa) AddNode(tag string, info *panel.NodeInfo, config *conf.Options
 		users:    relay.NewUsers(),
 		runErr:   make(chan error, 1),
 		uids:     make(map[string]int),
-		peerPSK:  make(map[string][]byte),
+		peerPSK:  loadPSKCache(config.TrafficStateDir),
+		pskCache: pskCachePath(config.TrafficStateDir),
 		reported: make(map[string][2]uint64),
 		final:    make(map[string][2]uint64),
 		finalUID: make(map[string]int),
@@ -166,6 +169,7 @@ func (n *node) peers() []relay.Peer {
 		if !ok {
 			psk = crypto.DerivePSK(uuid)
 			n.peerPSK[uuid] = psk
+			n.pskDirty = true
 		}
 		peers = append(peers, relay.Peer{
 			Name:        format.UserTag(n.tag, uuid),
