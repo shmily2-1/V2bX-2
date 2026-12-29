@@ -1,9 +1,19 @@
+# v0.1.0-core-upgrade.34：tsubasa PSK 磁盘缓存优化
+
+- 新增 tsubasa PSK 磁盘缓存：`TrafficStateDir/tsubasa-psk-cache.json` 保存当前活跃用户派生密钥，版本校验、原子写入、权限 `0600`，启动时直接加载。
+- 缓存缺失或损坏项按 UUID 回退派生；删除用户时同步裁剪缓存，新增用户只补派生缺失 UUID。
+- 7060 用户节点实测重启加载从约 24 分钟缩短到 6 秒，避免重启后长时间 `crypto: authentication failed`。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.34`。
+
+本版本仍为 prerelease。PSK 缓存专项测试和 V2bX 全量 Go 回归通过。
+
+---
+
 # v0.1.0-core-upgrade.33：适配 tsubasa 313.43 与无人数限制版本
 
 - tsubasa 升级到上游 `v313.43`（`v1.313.43`，发布提交 `52da88e`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31343` 提交 `bbe54ac`，继续保留取消 64 用户上限。
 - 同步上游 313.43 的流模式域名提前解析、连接与小流量优化、节点间路由/防火墙修复。
 - yamabiko fork 同步 313.43 并保留 `socks-listen` 订阅 `nodes` 补丁；Xboard 订阅与配置契约保持兼容。
-- 新增 tsubasa PSK 磁盘缓存，避免重启后为数千用户重复执行 Argon2id 派生导致长时间认证失败。
 - V2bX 默认面板 API 超时调整为 120 秒，避免面板响应较慢时提前断开节点拉取。
 - 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.33`。
 

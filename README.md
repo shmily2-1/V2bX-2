@@ -21,7 +21,7 @@
 ### tsubasa 节点（上游 313.43）
 
 - tsubasa 走 relay 流模式：使用用户 UUID 作为密码并由节点派生 PSK，不需要 TLS 证书，也不需要 TUN。`.33` Release 与 `main` 均已移除固定用户数上限，实际并发受服务器 CPU、内存和连接资源限制；节点级限速/设备数限制仍不支持，配置后会被拒绝启动。
-- 用户 PSK 会按节点持久化到 `TrafficStateDir/tsubasa-psk-cache.json`（仅保留当前活跃用户，原子写入 `0600`）；重启后直接加载缓存，避免大量用户再次执行 Argon2id 派生造成长时间认证失败。
+- 用户 PSK 会按节点持久化到 `TrafficStateDir/tsubasa-psk-cache.json`（仅保留当前活跃用户，原子写入 `0600`）；自 `.34` 起重启后直接加载缓存，避免大量用户再次执行 Argon2id 派生造成长时间认证失败。
 - Xboard 节点 API 的 `transport=auto` 在订阅中输出为 yamabiko 可解析的 `faketcp-auto`；`look=quic/tls` 自动附带 `hello=browser`，两端均为 313+ 时启用浏览器形态的一轮握手提示。313.33 起 `sni` 可以留空，由客户端从 16 个站点中自动选择，并在站点名被网络阻断时切换站点/端口；313.43 继续优化流模式按域名提前连接及小流量发送。
 - 面板校验拒绝 `quic + faketcp` 与 `tls + udp/auto` 等无效组合，后台表单会自动联动修正传输方式和伪装模式；SNI 留空不再视为错误。
 - 客户端使用 yamabiko：Windows/Linux 可用，iOS 为试验版，Android 暂无。免管理员权限的 `socks-listen` 代理模式支持导入订阅 `nodes`；Windows `-init` 需要同目录的 `wintun.dll`。
@@ -66,7 +66,7 @@ go build -trimpath -tags "$TAGS" -ldflags '-s -w' -o V2bX .
 
 ### Linux 一键安装（兼容原 V2bX 命令）
 
-支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.33` **验收版 / prerelease**，包含 tsubasa 313.43 适配、取消 64 用户上限、Xboard 自动选点订阅修复及配套安装器。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
+支持 **amd64 / arm64**，目标是常见 Debian / Ubuntu / RHEL 系 **systemd** 服务器；一键入口不会在 OpenRC、SysVinit、runit 或未运行 systemd 的容器中继续安装。先备份现有配置并阅读 [升级说明](docs/UPGRADE.md)。当前固定安装 `v0.1.0-core-upgrade.34` **验收版 / prerelease**，包含 tsubasa 313.43 适配、取消 64 用户上限、PSK 重启缓存优化、Xboard 自动选点订阅修复及配套安装器。内嵌 sing-box 的 REALITY 出站兼容修复、XDRIVE 本地共享存储验证及外部客户端限制见 [握手排查说明](docs/REALITY-HANDSHAKE.md)。
 
 与原项目命令格式一致：
 
@@ -79,7 +79,7 @@ wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/main/install.sh && ba
 生产环境建议固定已验收标签，避免 `main` 变化：
 
 ```bash
-wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/v0.1.0-core-upgrade.33/install.sh && bash install.sh
+wget -N https://raw.githubusercontent.com/shmily2-1/V2bX-2/v0.1.0-core-upgrade.34/install.sh && bash install.sh
 ```
 
 - 从本仓库 Release 下载对应架构，校验 SHA256，原子替换程序并备份旧文件。下载/校验失败不会安装。
