@@ -1,3 +1,14 @@
+# v0.1.0-core-upgrade.38：适配 tsubasa 314.03
+
+- tsubasa 升级到上游 `v314.03`（Go module `v1.314.3`，发布提交 `9d26211`），依赖 `github.com/AFK-in-RL/tsubasa v1.314.3`，`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31403` 提交 `606ea02`，保留取消 64 用户上限补丁。
+- 合并上游 313.90、313.91、314.03：修复持密码客户端可耗尽服务端会话/内存或令服务端退出的问题；限制内网元数据/链路本地地址访问并收紧 mesh 权限边界；fake-TCP 无 look 上传显著提速、小请求延迟降低；流/FEC/路由/多端口客户端在端口关闭时自动切换等修复与性能优化；保留 310/312/313/314 线路互通。
+- yamabiko fork 同步上游 `v314.03` 并保留 `socks-listen` 订阅 `nodes` 补丁，`main` 提交 `95e7b7f`。
+- 一键入口、管理菜单、安装器和 Xboard 节点安装命令统一固定到 `.38`。
+
+本版本仍为 prerelease。V2bX 全量 Go 回归、tsubasa 专项 relay 测试与 yamabiko Windows 构建通过。
+
+---
+
 # v0.1.0-core-upgrade.37：适配 tsubasa 313.71
 
 - tsubasa 升级到上游 `v313.71`（`v1.313.71`，发布提交 `d835a17`），依赖 `github.com/AFK-in-RL/tsubasa v1.313.71`，`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31371` 提交 `a96aa21`，保留取消 64 用户上限补丁。

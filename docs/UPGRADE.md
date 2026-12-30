@@ -66,3 +66,4 @@ REALITY：内嵌 sing-box 客户端保留完整的 X25519MLKEM768 group/share，
 - 2026-12-29：一键配置向导补全 `tsubasa` 核心选项，按面板 `transport` 校验 UDP/TCP 监听并生成无证书配置；随 `v0.1.0-core-upgrade.35` 发布，二进制内核不变。
 - 2026-12-29：tsubasa 接入原生端口范围（最多 64 个连续端口）：Xboard 下发 `ports`，V2bX 直接绑定 `HOST:FIRST-LAST` 并支持 UDP/fake-TCP/auto；随 `v0.1.0-core-upgrade.36` 发布。使用端口范围需在 UFW/云安全组放行对应端口。
 - 2026-12-30：tsubasa 升级到上游 `v313.71`（`v1.313.71`，发布提交 `d835a17`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31371` 提交 `a96aa21`；包含 313.70/313.71 服务端安全修复（单包/流量报告导致服务端退出）、内存/流/FEC/QUIC 伪装优化；yamabiko fork 同步 313.71 提交 `802cee6`。随 `v0.1.0-core-upgrade.37` 发布。
+- 2026-12-31：tsubasa 升级到上游 `v314.03`（`v1.314.3`，发布提交 `9d26211`），`replace` 指向 `shmily2-1/tsubasa` 的 `unlimited-31403` 提交 `606ea02`；包含 313.90/313.91/314.03 服务端安全修复（持密码客户端会话/内存耗尽、内网元数据访问限制、mesh 权限边界）、fake-TCP 上传性能提升、多端口客户端路由切换与流/FEC 修复；yamabiko fork 同步 314.03 提交 `95e7b7f`。随 `v0.1.0-core-upgrade.38` 发布。

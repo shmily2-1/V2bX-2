@@ -1,7 +1,7 @@
 # tsubasa 接入方案：V2bX 节点内核 + Xboard 正常订阅
 
 状态：M1–M3 已实施并通过真实链路验证（2026-12-26）；M4 发布见文末。
-依据：已核实的上游源码（AFK-in-RL/tsubasa v313.71 发布提交 d835a17、AFK-in-RL/yamabiko v313.71）与本仓库现有 hysteria2 接入路径。
+依据：已核实的上游源码（AFK-in-RL/tsubasa v314.03 发布提交 9d26211、AFK-in-RL/yamabiko v314.03）与本仓库现有 hysteria2 接入路径。
 定位：tsubasa 作为「高丢包线路专用」节点类型，与现有协议并存；不替换任何现有节点。
 
 ## 1. 目标与验收总纲
@@ -112,7 +112,7 @@ tsubasa://{uuid}@{host}:{port}?look=quic[&sni={sni}]&hello=browser#{节点名}
 - 用户数上限：V2bX 适配器和 tsubasa relay 的 `MaxClients=64` 校验均已移除；节点不再拒绝第 65 个及以上用户，实际并发受服务器内存、CPU、会话和连接资源限制。
 - PSK 持久化：`TrafficStateDir/tsubasa-psk-cache.json` 保存当前活跃 UUID 的派生密钥（版本号 + base64，原子替换，权限 `0600`）；启动时直接加载，缺失/损坏项再按 UUID 派生，避免 7000+ 用户重启时重复执行 Argon2id 导致长时间认证失败。
 - 多端口范围：Xboard 在节点 `port` 配置连续范围（最多 64 个，例如 `20000-20063`），`TsubasaConfig::build` 校验范围并把 `ports` 下发；V2bX `listenAddr` 将 `ListenIP + server_port` 转为 `HOST:FIRST-LAST`，直接调用 `relay.ListenWire` 原生多端口监听（UDP/fake-TCP/auto）。端口池由 tsubasa 握手自动告知 yamabiko，客户端自动测速/切换；不引入 `hop_interval` 或 `common/porthop` UDP-only NAT 依赖。
-- go.mod：`require github.com/AFK-in-RL/tsubasa v1.313.71`（对应上游 `v313.71` 发布提交 `d835a17`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261229220029-a96aa2196ba6`（`unlimited-31371`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
+- go.mod：`require github.com/AFK-in-RL/tsubasa v1.314.3`（对应上游 `v314.03` 发布提交 `9d26211`），`replace` 到 `github.com/shmily2-1/tsubasa v0.0.0-20261230175653-606ea0270764`（`unlimited-31403`，移除 `relay.MaxClients` 与 `validatePeers` 人数检查）。上游现行 LICENSE 为 PolyForm Noncommercial 1.0.0；本次适配按项目方已取得的原作者授权使用。发布包随 `third_party/tsubasa-LICENSE` 与 `third_party/tsubasa-NOTICE` 分发上游许可文本和 Required Notice。
 
 ## 6. Xboard 改动清单
 
@@ -158,6 +158,7 @@ CI：release.yml 的 BUILD_TAGS 增加 `tsubasa`；installer 作业加 core/tsub
 - 2026-12-29：一键配置向导（`configure.py` / `provision.py`）补全 `tsubasa` 核心选项与 `transport=udp/faketcp/auto` 监听预检，随 `v0.1.0-core-upgrade.35` 发布。
 - 2026-12-29：按方案 A 接入 tsubasa 原生端口范围（最多 64 个连续端口）：Xboard 节点 `port` 范围校验/API `ports`/订阅首端口，V2bX 原生 `HOST:FIRST-LAST` 监听与逐端口预检，随 `v0.1.0-core-upgrade.36` 发布。
 - 2026-12-30：适配上游 `v313.71`（发布提交 `d835a17`，服务端安全修复与性能优化），fork 分支 `unlimited-31371` 提交 `a96aa21`，yamabiko fork 同步 313.71 提交 `802cee6`；随 `v0.1.0-core-upgrade.37` 发布。
+- 2026-12-31：适配上游 `v314.03`（发布提交 `9d26211`，服务端安全修复与性能优化），fork 分支 `unlimited-31403` 提交 `606ea02`，yamabiko fork 同步 314.03 提交 `95e7b7f`；随 `v0.1.0-core-upgrade.38` 发布。
 
 - M1：V2bX core/tsubasa + T1–T4 本地真实回环通过
 - M2：Xboard 类型/表单/订阅 + T5–T6 离线回归通过
